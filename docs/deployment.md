@@ -21,7 +21,7 @@ Accounts are the one shared part: an email address has one password across the H
 1. Back up first.
 2. Run `supabase/install/demo.sql` as one transaction. It creates its schemas and fails if they already exist.
 3. Add the schema to the ones the API serves (Supabase: Project Settings, Data API, Exposed schemas): `public, graphql_public, exchange_demo`. Keep the first two, because the Hub needs them.
-4. Sign in as the founder, load both curriculum packages under Modules, then run `select exchange_demo_app.reset_demo();`.
+4. Sign in as the founder, load both curriculum packages under Modules, then run `select exchange_demo_app.reset_demo();`. Then stop visitors from replacing the curriculum: `revoke execute on function exchange_demo.admin_import_curriculum(jsonb) from exchange_demo_member;` (grant it back to load a new version).
 
 It resets itself every night. **Remove it:** take `exchange_demo` off the exposed schemas first, then
 `select cron.unschedule('reset-exchange-demo'); drop schema exchange_demo, exchange_demo_app cascade;` and delete the accounts ending in `@demo.launchpad.example`.

@@ -1976,3 +1976,5 @@ do $$ begin
     perform cron.schedule('reset-exchange-demo', '0 9 * * *', 'select exchange_demo_app.reset_demo()');
   end if;
 end $$;
+
+revoke select on exchange_demo.assessment_keys from exchange_demo_member;

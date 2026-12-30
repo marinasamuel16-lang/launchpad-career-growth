@@ -38,5 +38,7 @@ grant exchange_demo_member to authenticator;
     )
     .replace("from public, anon, authenticated;", "from public, anon, exchange_demo_member;");
   sql += "\n" + seed;
+  // Anyone can open the demonstration as its administrator, so that role never sees the answer keys.
+  sql += "\nrevoke select on exchange_demo.assessment_keys from exchange_demo_member;\n";
 }
 process.stdout.write(sql);
