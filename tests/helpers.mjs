@@ -5,14 +5,19 @@ import assert from "node:assert/strict";
 // Tests run only against a throwaway local database.
 export const URL_ = process.env.TEST_SUPABASE_URL ?? "http://127.0.0.1:54321";
 export const KEY = process.env.TEST_SUPABASE_KEY;
+export const SCHEMA = process.env.TEST_DB_SCHEMA ?? "exchange";
 const PG = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:54322/exchange";
 if (!/127\.0\.0\.1|localhost/.test(URL_ + PG))
   throw new Error("Refusing to run tests against a remote database.");
 if (!KEY) throw new Error("Set TEST_SUPABASE_KEY to the local anon key.");
 
 export const sql = (q) =>
-  execFileSync("psql", [PG, "-v", "ON_ERROR_STOP=1", "-qAtc", q], { encoding: "utf8" }).trim();
-export const anon = () => createClient(URL_, KEY, { auth: { persistSession: false } });
+  execFileSync("psql", [PG, "-v", "ON_ERROR_STOP=1", "-qAtc", q], {
+    encoding: "utf8",
+    env: { ...process.env, PGOPTIONS: `-c search_path=${SCHEMA}` },
+  }).trim();
+export const anon = () =>
+  createClient(URL_, KEY, { auth: { persistSession: false }, db: { schema: SCHEMA } });
 const run = Math.random().toString(36).slice(2, 8);
 
 export async function person(name, kind) {

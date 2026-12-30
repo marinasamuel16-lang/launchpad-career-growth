@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { db } from "@/integrations/supabase/client";
+import { rpc, type Settings } from "@/lib/api";
 import { useSession } from "@/hooks/use-session";
 import { isPasswordBreached, BREACHED_PASSWORD_MESSAGE } from "@/lib/pwned";
 import { localZone } from "@/lib/format";
@@ -54,6 +55,13 @@ function Auth() {
       password = String(f.get("password") ?? "");
     setError("");
     setNotice("");
+    const { environment } = await rpc<Settings>("public_settings").catch(() => ({
+      environment: "",
+    }));
+    if (environment === "demo" && !email.endsWith("@demo.launchpad.example"))
+      return setError(
+        "This is the demonstration. Only its fictional people can sign in, from the demonstration page.",
+      );
     if (signup && !kind) return setError("Choose how you will use Exchange.");
     if (signup && !agreed) return setError("Please accept the terms to create an account.");
     setBusy(true);

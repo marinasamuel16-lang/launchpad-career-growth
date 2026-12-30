@@ -33,7 +33,7 @@ describe("accounts and roles", () => {
   });
   test("every administrator function refuses members", async () => {
     const fns = sql(
-      "select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and proname like 'admin\\_%' or proname='founder_metrics'",
+      "select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='exchange' and proname like 'admin\\_%' or proname='founder_metrics'",
     ).split("\n");
     assert.ok(fns.length >= 20);
     for (const f of fns) {
@@ -813,7 +813,9 @@ describe("founder tools", () => {
 test("the demonstration database turns real people and inquiries away", async () => {
   sql("update platform_settings set environment='demo'");
   try {
-    await assert.rejects(person("Realperson", "eic"));
+    const real = await person("Realperson", "eic");
+    assert.equal(sql(`select count(*) from profiles where id='${real.id}'`), "0");
+    await assert.rejects(real.rpc("finish_onboarding", {}));
     const r = await anon().rpc("submit_demo_request", {
       p_name: "Dana Reed",
       p_email: "dana@example.test",

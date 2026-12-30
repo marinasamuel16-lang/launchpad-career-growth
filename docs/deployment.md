@@ -1,42 +1,53 @@
 # Publishing LaunchPad Exchange
 
-Nothing here deletes the Career Hub. It keeps its database, its Cloudflare Worker and its workers.dev address.
+Nothing here deletes the Career Hub. It keeps its tables, its Cloudflare Worker and its workers.dev address.
 
-## Settings
+## One Supabase project
 
-| Name                                           | Where            | Secret? | What it is                                         |
-| ---------------------------------------------- | ---------------- | ------- | -------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`                         | GitHub secret    | Yes     | Publishes to Cloudflare. Already set               |
-| `PREVIEW_SUPABASE_URL`, `PREVIEW_SUPABASE_KEY` | GitHub variables | No      | Demonstration database address and publishable key |
-| `PROD_SUPABASE_URL`, `PROD_SUPABASE_KEY`       | GitHub variables | No      | Live database address and publishable key          |
-| `GOOGLE_SIGNIN`                                | GitHub variable  | No      | `true` once Google is set up in Supabase           |
+Exchange lives inside the Career Hub's Supabase project (`launchpad-career-hub`), in areas of its own:
 
-The site never needs a service-role key.
+| Schemas                              | Holds                       | Who can use it                                                |
+| ------------------------------------ | --------------------------- | ------------------------------------------------------------- |
+| `public`                             | Career Hub and podcast data | The Hub and the podcast site. Exchange never touches it       |
+| `exchange_demo`, `exchange_demo_app` | The fictional demonstration | The database role `exchange_demo_member`, which has only this |
+| `exchange`, `exchange_app`           | Real customers, once live   | Signed-in members, under Exchange's own access rules          |
 
-## 1. A database (do this twice: demonstration, then live)
+Accounts are the one shared part: an email address has one password across the Hub and the live Exchange.
 
-1. Create a new Supabase project. Never use the Career Hub project; the first migration refuses to run there.
-2. Run the four files in `supabase/migrations/` in order.
-3. In Authentication: site address and redirect addresses for the site, minimum password length 10. Live only: turn on "Confirm email" and connect an email sender (custom SMTP).
-4. **Demonstration:** run `supabase/demo/seed.sql`, then sign in as the founder, load both curriculum packages under Modules, and run `select app.reset_demo();` so sample sessions use them.
-   **Live:** register normally, then make yourself the first administrator:
-   `insert into platform_admins (user_id) select id from auth.users where email = 'YOUR EMAIL';`
-   Load both curriculum packages under Modules.
+`CLOUDFLARE_API_TOKEN` is the only secret, and GitHub already has it. The site never needs a service-role key. Set the GitHub variable `GOOGLE_SIGNIN` to `true` once Google sign-in is checked for the new address.
+
+## 1. The demonstration
+
+1. Back up first.
+2. Run `supabase/install/demo.sql` as one transaction. It creates its schemas and fails if they already exist.
+3. Add the schema to the ones the API serves (Supabase: Project Settings, Data API, Exposed schemas): `public, graphql_public, exchange_demo`. Keep the first two, because the Hub needs them.
+4. Sign in as the founder, load both curriculum packages under Modules, then run `select exchange_demo_app.reset_demo();`.
+
+It resets itself every night. **Remove it:** take `exchange_demo` off the exposed schemas first, then
+`select cron.unschedule('reset-exchange-demo'); drop schema exchange_demo, exchange_demo_app cascade;` and delete the accounts ending in `@demo.launchpad.example`.
+
+After changing a migration or the seed, rebuild the file: `node scripts/build-sql.mjs demo > supabase/install/demo.sql`.
 
 Make a package with `node scripts/package-curriculum.mjs <folder> <output.json> --after "practical test" --after "practical skills test"`.
 
 ## 2. Preview
 
-Add the two `PREVIEW_` variables and push to `launchpad-exchange`, or run the Exchange workflow by hand. It publishes to `launchpad-exchange-preview` on workers.dev and tells search engines not to list it.
+Push to `launchpad-exchange`, or run the Exchange workflow by hand. It publishes to `launchpad-exchange-preview` on workers.dev and tells search engines not to list it.
 
 ## 3. Production, still without the domain
 
-Merging to `main` removes the Hub's automatic publishing, so the live Hub stays as it was. Then run the Exchange workflow on `main` with target `production`. It publishes to `launchpad-exchange` on workers.dev.
+1. Run the output of `node scripts/build-sql.mjs live`, and expose the schema `exchange` as well.
+2. People who already have a Hub account have no Exchange profile. Decide how they join before opening registration.
+3. In Authentication: add the site's redirect addresses, minimum password length 10, "Confirm email" on, and an email sender (custom SMTP). These settings also apply to the Hub.
+4. Register, then make yourself the first administrator:
+   `insert into exchange.platform_admins (user_id) select id from auth.users where email = 'YOUR EMAIL';`
+   Load both curriculum packages under Modules.
+5. Merge to `main`. This removes the Hub's automatic publishing, so the live Hub stays as it was. Then run the Exchange workflow on `main` with target `production`. It publishes to `launchpad-exchange` on workers.dev.
 
 Before the domain moves:
 
 - [ ] Hub database and storage backed up and the backup opened once
-- [ ] No active paid Premium subscribers left in Stripe, or they have been told and refunded
+- [ ] The old Premium product turned off in Stripe
 - [ ] Terms, privacy notice, instructor agreement and data rules reviewed by a lawyer
 - [ ] Password reset email arrives
 - [ ] One full session booked, taught, reviewed and settled on the live database

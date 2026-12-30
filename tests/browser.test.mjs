@@ -3,7 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { sql } from "./helpers.mjs";
+import { sql, SCHEMA } from "./helpers.mjs";
 
 const SITE = process.env.SITE_URL ?? "http://127.0.0.1:4173";
 const PASSWORD = "Fictional-walkthrough-2027";
@@ -47,7 +47,7 @@ const balance = () => sql("select available||'/'||reserved||'/'||redeemed from c
 let session;
 
 before(async () => {
-  sql("select app.reset_demo()");
+  sql(`select ${SCHEMA}_app.reset_demo()`);
   browser = await chromium.launch({
     executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
     args: ["--no-sandbox", "--no-proxy-server"],
@@ -69,6 +69,15 @@ test("demonstration is labelled, opens by role, and keeps real people out", asyn
   await p.waitForURL(/\/app\/company/);
   await p.getByRole("heading", { name: "Northwind Devices" }).waitFor();
   assert.equal(sql("select count(*) from demo_requests where email='dana@example.test'"), "0");
+});
+test("the demonstration sends real people away without touching their account", async () => {
+  const p = await page();
+  await go(p, "/auth");
+  await p.getByLabel("Email").fill("dana@example.test");
+  await p.getByLabel("Password", { exact: true }).fill("any-password-at-all");
+  await p.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
+  await p.getByText("Only its fictional people can sign in").waitFor();
+  assert.equal(sql("select count(*) from auth.users where email='dana@example.test'"), "0");
 });
 test("wrong password is explained and private pages ask for sign-in", async () => {
   const p = await page();
@@ -357,13 +366,15 @@ test("stop and report a data disclosure", async () => {
   await go(f, "/admin/incidents");
   await f.getByText("A real customer name was mentioned.").waitFor();
 });
-test("registration and onboarding for a student, on a phone", async () => {
+// Real registration exists only in the live copy, so this one needs TEST_DB_SCHEMA=exchange and a site built for it.
+const liveOnly = { skip: SCHEMA !== "exchange" && "the demonstration has no registration" };
+test("registration and onboarding for a student, on a phone", liveOnly, async () => {
   sql("update platform_settings set environment='production'");
   try {
     const p = await page({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
     await go(p, "/auth?mode=signup&as=eic");
     await p.getByLabel(/name/i).first().fill("Riley Park");
-    await p.getByLabel("Email").fill(`riley${Date.now()}@demo.launchpad.example`);
+    await p.getByLabel("Email").fill(`riley${Date.now()}@example.test`);
     await p.getByLabel("Password", { exact: true }).fill("Browser-check-58213");
     await p.locator("form").getByRole("checkbox").check();
     await p.locator("form button[type=submit]").click();
@@ -380,6 +391,7 @@ test("registration and onboarding for a student, on a phone", async () => {
     await press(p, "Send application");
     await p.getByText("Your application is being reviewed").waitFor();
   } finally {
+    sql("delete from auth.users where email like 'riley%@example.test'");
     sql("update platform_settings set environment='demo'");
   }
 });

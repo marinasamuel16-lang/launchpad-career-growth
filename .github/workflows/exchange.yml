@@ -4,7 +4,8 @@ name: Exchange
 #   Preview:    every push to launchpad-exchange -> Worker "launchpad-exchange-preview" (demonstration database)
 #   Production: started by hand on main -> Worker "launchpad-exchange". Attaching the domain is a separate, manual step.
 # Secret:     CLOUDFLARE_API_TOKEN
-# Variables:  PREVIEW_SUPABASE_URL, PREVIEW_SUPABASE_KEY, PROD_SUPABASE_URL, PROD_SUPABASE_KEY (publishable keys only)
+# Database:   one Supabase project, shared with the Career Hub. Preview reads schema exchange_demo, production reads exchange.
+#             The key below is the publishable one that every visitor's browser receives. Never put a secret key here.
 
 on:
   push:
@@ -36,6 +37,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx tsc --noEmit
       - run: bunx eslint src tests scripts --quiet
+      - run: node scripts/build-sql.mjs demo | diff - supabase/install/demo.sql
       - run: bun run build
         env:
           VITE_SUPABASE_URL: https://placeholder.invalid
@@ -49,8 +51,9 @@ jobs:
     env:
       TARGET: ${{ inputs.target || 'preview' }}
       TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      VITE_SUPABASE_URL: ${{ inputs.target == 'production' && vars.PROD_SUPABASE_URL || vars.PREVIEW_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.target == 'production' && vars.PROD_SUPABASE_KEY || vars.PREVIEW_SUPABASE_KEY }}
+      VITE_SUPABASE_URL: https://yvebvsgixedduxicjisv.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_onED9VwCRZH3WlupciFQlQ_TafeAa1c
+      VITE_DB_SCHEMA: ${{ inputs.target == 'production' && 'exchange' || 'exchange_demo' }}
       VITE_NOINDEX: ${{ inputs.target != 'production' }}
       VITE_GOOGLE_SIGNIN: ${{ vars.GOOGLE_SIGNIN || 'false' }}
     steps:
@@ -60,11 +63,10 @@ jobs:
           if [ "$TARGET" = production ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::Production is published from main only."; exit 1
           fi
-          if [ -z "$TOKEN" ] || [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::notice title=Not published::The Cloudflare token or the $TARGET database values are not set yet."
+          if [ -z "$TOKEN" ]; then
+            echo "::notice title=Not published::The Cloudflare token is not set."
             echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          case "$VITE_SUPABASE_URL" in *yvebvsgixedduxicjisv*) echo "::error::That is the Career Hub database."; exit 1;; esac
           clean=$(printf '%s' "$TOKEN" | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"Bearer\s+([A-Za-z0-9_.\-]+)", s); print(m.group(1) if m else re.sub(r"\s", "", s).strip("\"\x27"))')
           echo "::add-mask::$clean"
           echo "CLOUDFLARE_API_TOKEN=$clean" >> "$GITHUB_ENV"
