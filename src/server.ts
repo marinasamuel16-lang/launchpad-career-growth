@@ -12,7 +12,7 @@ let serverEntryPromise: Promise<ServerEntry> | undefined;
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
     serverEntryPromise = import("@tanstack/react-start/server-entry").then(
-      (m) => ((m as { default?: ServerEntry }).default ?? (m as unknown as ServerEntry)),
+      (m) => (m as { default?: ServerEntry }).default ?? (m as unknown as ServerEntry),
     );
   }
   return serverEntryPromise;
@@ -24,10 +24,7 @@ async function getServerEntry(): Promise<ServerEntry> {
  * Campus security reviews run a scored external scan before anyone reads a
  * questionnaire, and a missing HSTS header is a routine finding on one.
  *
- * CSP is deliberately absent here: this app loads YouTube embeds, Google OAuth
- * and the Lovable AI gateway, so a policy written without first observing real
- * traffic will break the Watch tab. Add it in Report-Only mode, read the
- * violation reports for a week, then promote it to enforcing.
+ * TODO before launch: add a CSP in Report-Only mode, read the reports, then enforce it.
  */
 const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",

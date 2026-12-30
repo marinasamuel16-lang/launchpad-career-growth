@@ -1,346 +1,472 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Check, Clock, RefreshCw, Target } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
-import logo from "@/assets/logo.png";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { db } from "@/integrations/supabase/client";
+import { rows, rpc, useAction, type Module, type Settings } from "@/lib/api";
+import { money } from "@/lib/format";
+import { Site } from "@/components/site";
+import { Busy, Field, Select } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
-/**
- * The public front door. People who've never heard of LaunchPad see what it is
- * in one screen and can sign up; people who are already signed in skip past it
- * straight to Today.
- */
-
-const TITLE = "LaunchPad EIC — Your career, one move a day";
-const DESCRIPTION =
-  "A free career app for people 1–10 years in. Set where you're headed and get one small, specific move a day to get there, built on advice from real leaders.";
-
-// Runs in <head> before the page paints: if this browser already holds a
-// sign-in, go straight to Today so returning members never see the overview.
-const SIGNED_IN_SKIP = `try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&/^sb-.+-auth-token$/.test(k)&&localStorage.getItem(k)){location.replace("/today");break}}}catch(e){}`;
-
+type Package = { id: string; name: string; price_cents: number; credits: number };
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-    links: [
-      {
-        rel: "preload",
-        href: "/fonts/anton-latin.woff2",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "preload",
-        href: "/fonts/instrument-sans-latin.woff2",
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
-    ],
-    scripts: [{ children: SIGNED_IN_SKIP }],
-  }),
+  // Prices and modules are managed by LaunchPad, so the page reads them rather than repeating them.
+  loader: async () => {
+    try {
+      const [packages, modules, settings] = await Promise.all([
+        rows<Package[]>(
+          db()
+            .from("credit_packages")
+            .select("id,name,price_cents,credits")
+            .eq("active", true)
+            .order("sort"),
+        ),
+        rows<Module[]>(db().from("modules").select("*").eq("status", "published").order("sort")),
+        rpc<Settings>("public_settings"),
+      ]);
+      return { packages, modules, settings };
+    } catch {
+      return { packages: [] as Package[], modules: [] as Module[], settings: null };
+    }
+  },
   component: Landing,
 });
 
-const DISPLAY = "landing-display";
-
-const STEPS = [
-  {
-    title: "Pick where you're headed",
-    body: "Your role now and the one you want next. LaunchPad maps the milestones in between.",
-  },
-  {
-    title: "Do today's move",
-    body: "One small, specific action, usually 5 to 15 minutes. Not feeling it? Swap it for another.",
-  },
-  {
-    title: "Keep the receipts",
-    body: "Log wins as they happen, so when review season comes the proof is already written down.",
-  },
-];
-
-function Landing() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
-
-  // Fallback for in-app links to "/" (the head script only runs on a full load).
-  useEffect(() => {
-    if (!loading && user) navigate({ to: "/today", replace: true });
-  }, [loading, user, navigate]);
-
-  return (
-    <div className="landing-body min-h-screen text-[oklch(0.2_0.08_295)]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2" aria-label="LaunchPad EIC home">
-          <img src={logo} alt="" className="h-10 w-10 scale-[1.9] object-contain" />
-          <span className="text-lg font-bold tracking-tight">LaunchPad EIC</span>
-        </Link>
-        <Link
-          to="/auth"
-          className="rounded-full px-4 py-2 text-sm font-semibold text-[oklch(0.42_0.22_295)] hover:bg-white/60"
-        >
-          Sign in
-        </Link>
-      </header>
-
-      {/* ---------- Hero: the one loud thing on the page ---------- */}
-      <section aria-labelledby="hero-heading" className="mx-auto max-w-6xl px-3 sm:px-6">
-        <div className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(150deg,#2A0D63_0%,#4A1A91_55%,#7B2DB8_100%)] px-5 pt-10 pb-6 text-white shadow-[0_30px_60px_-30px_rgba(42,13,99,0.7)] sm:px-10 sm:pt-14 sm:pb-10 lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10 lg:px-14 lg:py-16">
-          {/* Soft orchid glow, the same colour as the top corner of the logo */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#C04BD6] opacity-40 blur-3xl"
-          />
-
-          <div className="relative">
-            <h1
-              id="hero-heading"
-              className={`${DISPLAY} text-[clamp(2.75rem,11vw,4.5rem)] leading-[0.95] whitespace-nowrap`}
-            >
-              <span className="landing-block inline-block -skew-x-6 bg-white px-3 pt-1 pb-0.5 text-[#1B1446]">
-                Your career,
-              </span>
-              <br />
-              <span className="landing-block mt-2 inline-block -skew-x-6 bg-[#15123B] px-3 pt-1 pb-0.5 text-white [animation-delay:120ms]">
-                one move a day.
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-[34rem] text-[1.0625rem] leading-relaxed text-white/85 sm:text-lg">
-              LaunchPad is a free career app for people 1–10 years in. Tell it where you want to go,
-              and every day it gives you one small, specific thing to do to get there, built on
-              advice from real leaders.
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
-                to="/auth"
-                search={{ mode: "signup" }}
-                className="inline-flex min-h-12 items-center rounded-full bg-white px-6 text-base font-semibold text-[#2A0D63] shadow-lg shadow-black/20 transition-transform hover:-translate-y-0.5"
-              >
-                Create free account
-              </Link>
-              <Link
-                to="/auth"
-                className="inline-flex min-h-12 items-center rounded-full px-4 text-base font-medium text-white/90 underline-offset-4 hover:underline"
-              >
-                I already have one
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative mt-10 lg:mt-0">
-            <MoveDemo />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- How it works ---------- */}
-      <section
-        aria-labelledby="how-heading"
-        className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20"
-      >
-        <h2 id="how-heading" className={`${DISPLAY} text-3xl sm:text-4xl`}>
-          How it works
-        </h2>
-        <ol className="mt-8 grid gap-8 sm:grid-cols-3 sm:gap-10">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-4 sm:block">
-              <span
-                aria-hidden="true"
-                className={`${DISPLAY} block w-8 shrink-0 text-5xl sm:w-auto leading-none text-[oklch(0.55_0.24_300)] sm:text-6xl`}
-              >
-                {i + 1}
-              </span>
-              <div className="sm:mt-3">
-                <h3 className="text-lg font-semibold">{s.title}</h3>
-                <p className="mt-1.5 max-w-[30ch] leading-relaxed text-[oklch(0.42_0.06_295)]">
-                  {s.body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ---------- Where the advice comes from ---------- */}
-      <section
-        aria-labelledby="leaders-heading"
-        className="mx-auto mt-16 max-w-6xl px-4 sm:mt-20 sm:px-6"
-      >
-        <div className="flex flex-col gap-4 border-y border-[oklch(0.85_0.05_300)] py-8 sm:flex-row sm:items-center sm:gap-10">
-          <h2
-            id="leaders-heading"
-            className={`${DISPLAY} shrink-0 text-2xl leading-tight text-[#2A0D63] sm:text-3xl`}
-          >
-            Learn from leaders
-            <br />
-            who&apos;ve been there.
-          </h2>
-          <p className="max-w-[46ch] leading-relaxed text-[oklch(0.42_0.06_295)]">
-            Some episodes are Leader Drops, where a leader records quick answers to a few career
-            questions. Others are full podcast interviews. Watch both in the app, then turn what
-            they said into your next move.
-          </p>
-        </div>
-      </section>
-
-      {/* ---------- Price + last call ---------- */}
-      <section
-        aria-labelledby="price-heading"
-        className="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-20"
-      >
-        <div className="max-w-2xl">
-          <h2 id="price-heading" className={`${DISPLAY} text-3xl sm:text-4xl`}>
-            Free to start
-          </h2>
-          <p className="mt-3 text-lg leading-relaxed text-[oklch(0.42_0.06_295)]">
-            Your roadmap, daily moves, check-ins and episodes are free. Premium is $4.99 a month and
-            adds an AI coach that knows your goals, a playbook for every episode, and a Review
-            Season Pack that turns your wins into a self-review.
-          </p>
-          <Link
-            to="/auth"
-            search={{ mode: "signup" }}
-            className="brand-gradient mt-7 inline-flex min-h-12 items-center rounded-full px-7 text-base font-semibold text-white shadow-lg shadow-[oklch(0.5_0.24_300/0.35)] transition-transform hover:-translate-y-0.5"
-          >
-            Create free account
-          </Link>
-        </div>
-      </section>
-
-      <footer className="mx-auto max-w-6xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-sm text-[oklch(0.45_0.06_295)] sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[oklch(0.88_0.04_300)] pt-6">
-          <span>© {new Date().getFullYear()} LaunchPad EIC</span>
-          <a
-            href="https://www.youtube.com/@LaunchPadEIC"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-[oklch(0.42_0.22_295)] hover:underline"
-          >
-            YouTube
-          </a>
-          <Link to="/terms" className="hover:text-[oklch(0.42_0.22_295)] hover:underline">
-            Terms
-          </Link>
-          <Link to="/privacy" className="hover:text-[oklch(0.42_0.22_295)] hover:underline">
-            Privacy
-          </Link>
-          <Link to="/accessibility" className="hover:text-[oklch(0.42_0.22_295)] hover:underline">
-            Accessibility
-          </Link>
-        </div>
-      </footer>
+const Section = ({
+  id,
+  title,
+  intro,
+  children,
+}: {
+  id?: string;
+  title: string;
+  intro?: string;
+  children: React.ReactNode;
+}) => (
+  <section id={id} className="scroll-mt-16 border-t">
+    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+      <h2 className="max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">{title}</h2>
+      {intro && <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{intro}</p>}
+      <div className="mt-10">{children}</div>
     </div>
+  </section>
+);
+const Points = ({ items }: { items: [string, string][] }) => (
+  <dl className="divide-y border-y">
+    {items.map(([t, d]) => (
+      <div key={t} className="grid gap-1 py-5 sm:grid-cols-[15rem_1fr] sm:gap-8">
+        <dt className="font-semibold">{t}</dt>
+        <dd className="text-muted-foreground">{d}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+function ExchangeFigure() {
+  const Card = ({ who, role }: { who: string; role: string }) => (
+    <div className="rounded-lg bg-white p-4 text-foreground">
+      <p className="font-semibold">{who}</p>
+      <p className="text-sm text-muted-foreground">{role}</p>
+    </div>
+  );
+  const Lane = ({ flip, title, text }: { flip?: boolean; title: string; text: string }) => (
+    <div className="flex items-center gap-3 border-l-2 border-white/25 py-1 pl-4">
+      {flip ? (
+        <ArrowLeft aria-hidden className="size-5 shrink-0 text-white/70" />
+      ) : (
+        <ArrowRight aria-hidden className="size-5 shrink-0 text-white/70" />
+      )}
+      <p>
+        <span className="block font-medium">{title}</span>
+        <span className="text-sm text-white/70">{text}</span>
+      </p>
+    </div>
+  );
+  return (
+    <figure className="rounded-xl border border-white/15 bg-white/6 p-5 sm:p-7">
+      <Card who="Maya, biomedical engineering student" role="Qualified to teach AI productivity" />
+      <div className="my-5 space-y-5">
+        <Lane
+          title="Teaches a 60-minute skills session"
+          text="Paid with company learning credits"
+        />
+        <Lane
+          flip
+          title="Offers a 30-minute career conversation"
+          text="Voluntary, with Maya or any other student"
+        />
+      </div>
+      <Card
+        who="Daniel, VP of Medical Device R&D"
+        role="Learning to use his company's approved AI tool"
+      />
+      <figcaption className="mt-4 text-sm text-white/60">Example with fictional people.</figcaption>
+    </figure>
   );
 }
 
-/**
- * A working copy of the Today card, so the page shows the product instead of
- * describing it. The move and its "why" are real ones the app hands out.
- */
-const DEMO_MOVES = [
-  {
-    action: "Send your manager a three-line status update on your main project, unprompted.",
-    why: "Visibility on work in progress beats a reveal at the end.",
-    minutes: 10,
-  },
-  {
-    action: "Ask your manager what would move you from good to excellent in your next 1:1.",
-    why: "Most managers only give the real answer when asked directly.",
-    minutes: 5,
-  },
-  {
-    action:
-      "Add one result you delivered this month to your Career Memory, with the number attached.",
-    why: "Numbers survive re-tellings. Adjectives do not.",
-    minutes: 10,
-  },
-];
-
-function MoveDemo() {
-  const [done, setDone] = useState(false);
-  const [which, setWhich] = useState(0);
-  const move = DEMO_MOVES[which];
-
+function Landing() {
+  const { packages, modules, settings } = Route.useLoaderData();
   return (
-    <div className="mx-auto max-w-md rotate-1 lg:mr-0">
-      <div className="overflow-hidden rounded-3xl bg-white text-[#1B1446] shadow-[0_24px_50px_-20px_rgba(10,4,40,0.6)]">
-        <div className="brand-gradient h-1.5" aria-hidden="true" />
-        <div className="p-5 sm:p-6">
-          <p className="flex items-center gap-1.5 text-sm text-[oklch(0.45_0.06_295)]">
-            <Target className="h-4 w-4 text-[oklch(0.5_0.24_300)]" aria-hidden="true" />
-            Goal: <span className="font-semibold text-[#1B1446]">Senior Analyst by next fall</span>
-          </p>
-          <div
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-[oklch(0.94_0.03_300)]"
-            aria-hidden="true"
-          >
-            <div className="brand-gradient h-full w-[40%] rounded-full" />
-          </div>
-
-          <p className="mt-5 text-sm font-semibold text-[oklch(0.5_0.24_300)]">Today's move</p>
-          <div key={which} className="landing-swap">
-            <p className="mt-1.5 text-xl font-semibold leading-snug">{move.action}</p>
-            <p className="mt-2 text-[0.9375rem] leading-relaxed text-[oklch(0.45_0.06_295)]">
-              {move.why}
+    <Site>
+      <section className="bg-ink text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+          <div>
+            <h1 className="text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-7xl">
+              Expertise has no seniority.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80">
+              LaunchPad Exchange connects experienced professionals with digitally skilled
+              early-career talent through personalized workplace learning and meaningful career
+              connections.
             </p>
-            <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-[oklch(0.45_0.06_295)]">
-              <Clock className="h-4 w-4" aria-hidden="true" /> {move.minutes} min
-            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="bg-white text-ink hover:bg-white/90">
+                <a href="#contact">Request a corporate pilot</a>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link to="/auth" search={{ mode: "signup", as: "eic" }}>
+                  Apply to teach
+                </Link>
+              </Button>
+            </div>
           </div>
-
-          <div aria-live="polite">
-            {done ? (
-              <div className="mt-5 rounded-2xl bg-[oklch(0.96_0.03_300)] p-4">
-                <p className="flex items-center gap-2 font-semibold">
-                  <span className="landing-pop flex h-6 w-6 items-center justify-center rounded-full bg-[oklch(0.5_0.24_300)] text-white">
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  Done. That's one.
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-[oklch(0.42_0.06_295)]">
-                  That's the whole idea: one move a day, aimed at your goal.{" "}
-                  <Link
-                    to="/auth"
-                    search={{ mode: "signup" }}
-                    className="font-semibold text-[oklch(0.45_0.24_300)] underline underline-offset-2"
-                  >
-                    Get your first real one
-                  </Link>
-                </p>
-              </div>
-            ) : (
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDone(true)}
-                  className="brand-gradient inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 text-sm font-semibold text-white"
-                >
-                  <Check className="h-4 w-4" aria-hidden="true" /> Mark done
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWhich((w) => (w + 1) % DEMO_MOVES.length)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[oklch(0.8_0.06_300)] px-4 text-sm font-medium text-[oklch(0.4_0.08_295)] hover:bg-[oklch(0.97_0.02_300)]"
-                >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> Give me another
-                </button>
-              </div>
-            )}
-          </div>
+          <ExchangeFigure />
         </div>
+      </section>
+
+      <Section
+        title="For companies: practical digital skills, taught one to one"
+        intro="Your people learn from someone who uses these tools every day, at their own level, and leave able to do the task themselves."
+      >
+        <Points
+          items={[
+            [
+              "Prepaid credits",
+              "Buy one balance for the whole team, decide who can use it, and see every credit bought, held and spent.",
+            ],
+            [
+              "A standard curriculum",
+              "Every session follows a versioned lesson plan with a check before and after. Instructors qualify on each module before they teach it.",
+            ],
+            [
+              "Your approved software",
+              "List the tools your company allows. Employees choose from those when they book.",
+            ],
+            [
+              "Reports without surveillance",
+              "See participation and overall learning results. Individual opinions stay anonymous.",
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section id="how" title="How the exchange works">
+        <ol className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Your company buys credits", "One credit is 30 minutes. A standard hour uses two."],
+            [
+              "An employee books",
+              "They pick a module, a qualified instructor and a time that suits them.",
+            ],
+            [
+              "They learn by doing",
+              "The instructor demonstrates with fictional data. The employee practices in their own approved environment.",
+            ],
+            [
+              "The network opens",
+              "Professionals who choose to can offer career conversations to any student in the network.",
+            ],
+          ].map(([t, d], i) => (
+            <li key={t} className="border-t-2 border-primary pt-4">
+              <span className="tnum text-sm font-medium text-primary">Step {i + 1}</span>
+              <p className="mt-1 text-lg font-semibold">{t}</p>
+              <p className="mt-1.5 text-muted-foreground">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section
+        id="modules"
+        title="Two modules at launch"
+        intro="Each one is a 60-minute live session with exercises, take-home guides and an independent skills test."
+      >
+        {modules.length === 0 ? (
+          <p className="text-muted-foreground">
+            The module list could not be loaded. Please refresh the page.
+          </p>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {modules.map((m) => (
+              <article key={m.id} className="rounded-xl border bg-card p-6 sm:p-8">
+                <h3 className="text-2xl font-semibold leading-tight">{m.title}</h3>
+                <p className="tnum mt-2 text-sm text-muted-foreground">
+                  {m.duration_minutes} minutes, {m.credits} credits. {m.skill_level}.
+                </p>
+                <p className="mt-4">{m.summary}</p>
+                <ul className="mt-5 space-y-2 border-t pt-5 text-[0.95rem]">
+                  {m.objectives.map((o) => (
+                    <li key={o} className="flex gap-3">
+                      <span aria-hidden className="mt-2.5 h-px w-3 shrink-0 bg-primary" />
+                      {o}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section
+        title="Fictional data only, by design"
+        intro="Teaching a skill does not require seeing your work. Exchange is built so that confidential information has no place to go."
+      >
+        <Points
+          items={[
+            ["No uploads", "There is no way to send a company file through Exchange."],
+            [
+              "No access or screen sharing",
+              "Employees never share their screen or give anyone access to company systems. Only the instructor demonstrates.",
+            ],
+            ["No recordings", "Sessions are not recorded or transcribed."],
+            [
+              "Confirmed every time",
+              "Both people confirm the data-sharing rules for each session, and either one can stop it and report a concern.",
+            ],
+          ]}
+        />
+        <p className="mt-6 max-w-2xl text-sm text-muted-foreground">
+          These rules reduce risk. They do not replace your own confidentiality terms, vendor review
+          or security requirements.
+        </p>
+      </Section>
+
+      <Section
+        id="pilot"
+        title="Start with a pilot"
+        intro="We invoice your company and add the credits to your workspace. There is no subscription."
+      >
+        <div className="overflow-hidden rounded-xl border bg-card">
+          {packages.length === 0 && (
+            <p className="p-6 text-muted-foreground">
+              Package prices could not be loaded. Please refresh the page or ask us below.
+            </p>
+          )}
+          {packages.map((p, i) => (
+            <div
+              key={p.id}
+              className={
+                "tnum grid items-baseline gap-1 border-b p-6 last:border-0 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-6 " +
+                (i === 0 ? "bg-accent" : "")
+              }
+            >
+              <h3 className="text-lg font-semibold">{p.name}</h3>
+              <p className="text-2xl font-semibold">{money(p.price_cents, true)}</p>
+              <p className="text-muted-foreground">
+                {p.credits} credits, {p.credits / 2} hours of teaching
+              </p>
+              <a
+                href="#contact"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Ask about this<span className="sr-only">: {p.name}</span>
+              </a>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        id="teach"
+        title="For students and early-career talent"
+        intro="You already have skills that experienced people want. Teach them, get paid, and meet the people you hope to work with."
+      >
+        <Points
+          items={[
+            [
+              "Paid teaching",
+              `${settings ? `Instructors earn ${money(settings.instructor_rate_cents, true)} for each hour taught.` : "Instructors are paid for each hour taught."} Required preparation is logged and approved separately.`,
+            ],
+            [
+              "Ready-made lessons",
+              "You get the lesson plan, script, practice files and troubleshooting notes. You qualify on a module before teaching it.",
+            ],
+            [
+              "A professional network",
+              "Request career conversations with professionals who have chosen to offer them, whether or not you have taught them.",
+            ],
+          ]}
+        />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button asChild size="lg">
+            <Link to="/auth" search={{ mode: "signup", as: "eic" }}>
+              Apply to teach
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link to="/auth" search={{ mode: "signup", as: "professional" }}>
+              Register as a professional
+            </Link>
+          </Button>
+        </div>
+      </Section>
+
+      <Section title="Questions companies ask">
+        <div className="divide-y border-y">
+          {[
+            [
+              "Who are the instructors?",
+              "University students and early-career professionals. LaunchPad reviews each application, and instructors must pass a test and a scored practice lesson for every module they teach.",
+            ],
+            [
+              "Which AI tools do you cover?",
+              "Sessions can be tailored to ChatGPT, Claude or Microsoft Copilot. Employees use the tool your company has approved, and nobody needs to buy an account.",
+            ],
+            [
+              "What happens if someone cancels?",
+              `Cancelling is free until ${settings?.cancel_free_hours ?? 24} hours before the session. After that, part of the credits are used because the instructor has set the time aside.`,
+            ],
+            [
+              "Can we ask for something not on the list?",
+              "Yes. Employees can describe a skill they want, without any confidential detail. We review the request and match it with a qualified instructor.",
+            ],
+            [
+              "Do our employees have to become mentors?",
+              "No. Career conversations are entirely optional, free, and separate from learning sessions.",
+            ],
+            [
+              "Where do sessions take place?",
+              "On a video meeting link that suits your company's policy. Exchange does not host or record video.",
+            ],
+          ].map(([q, a]) => (
+            <details key={q} className="group py-5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                {q}
+                <span
+                  aria-hidden
+                  className="text-2xl font-normal text-primary group-open:rotate-45"
+                >
+                  +
+                </span>
+              </summary>
+              <p className="mt-2 max-w-3xl text-muted-foreground">{a}</p>
+            </details>
+          ))}
+        </div>
+      </Section>
+
+      <section id="contact" className="scroll-mt-16 bg-ink text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
+              Request a corporate pilot
+            </h2>
+            <p className="mt-4 max-w-md text-lg text-white/80">
+              Tell us about your team. We will reply by email to arrange a walk-through.
+            </p>
+          </div>
+          <DemoRequest />
+        </div>
+      </section>
+    </Site>
+  );
+}
+
+function DemoRequest() {
+  const [sent, setSent] = useState(false);
+  const send = useAction(
+    (f: Record<string, string>) =>
+      rpc("submit_demo_request", {
+        p_name: f.name,
+        p_email: f.email,
+        p_company: f.company,
+        p_role: f.role,
+        p_size: f.size,
+        p_message: f.message,
+        p_website: f.website,
+      }),
+    undefined,
+    () => setSent(true),
+  );
+  if (sent)
+    return (
+      <div role="status" className="rounded-xl bg-card p-8 text-foreground">
+        <p className="text-xl font-semibold">Thank you. Your request is in.</p>
+        <p className="mt-2 text-muted-foreground">
+          We will reply to the email address you gave us.
+        </p>
       </div>
-      <p className="mt-3 text-center text-sm text-white/70">
-        Try it. This is what Today looks like.
-      </p>
-    </div>
+    );
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    send.mutate(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>);
+  };
+  return (
+    <form
+      onSubmit={submit}
+      className="grid gap-4 rounded-xl bg-card p-6 text-foreground sm:grid-cols-2 sm:p-8"
+    >
+      <Field label="Your name">
+        {(p) => (
+          <Input {...p} name="name" required minLength={2} maxLength={120} autoComplete="name" />
+        )}
+      </Field>
+      <Field label="Work email">
+        {(p) => (
+          <Input {...p} name="email" type="email" required maxLength={254} autoComplete="email" />
+        )}
+      </Field>
+      <Field label="Company">
+        {(p) => (
+          <Input
+            {...p}
+            name="company"
+            required
+            minLength={2}
+            maxLength={160}
+            autoComplete="organization"
+          />
+        )}
+      </Field>
+      <Field label="Your role">
+        {(p) => <Input {...p} name="role" maxLength={120} autoComplete="organization-title" />}
+      </Field>
+      <Field label="People you would include" className="sm:col-span-2">
+        {(p) => (
+          <Select {...p} name="size" defaultValue="">
+            <option value="">Not sure yet</option>
+            <option>Up to 10</option>
+            <option>11 to 25</option>
+            <option>26 to 100</option>
+            <option>More than 100</option>
+          </Select>
+        )}
+      </Field>
+      <Field
+        label="What would you like your team to learn?"
+        hint="Please leave out confidential information."
+        className="sm:col-span-2"
+      >
+        {(p) => <Textarea {...p} name="message" rows={3} maxLength={1500} />}
+      </Field>
+      <div aria-hidden className="absolute -left-[9999px]">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+      <Busy type="submit" size="lg" busy={send.isPending} className="sm:col-span-2">
+        Send request
+      </Busy>
+    </form>
   );
 }

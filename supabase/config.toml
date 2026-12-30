@@ -1,1 +1,2 @@
-project_id = "yvebvsgixedduxicjisv"
+# Local settings only. Never link this folder to the Career Hub project.
+project_id = "launchpad-exchange"

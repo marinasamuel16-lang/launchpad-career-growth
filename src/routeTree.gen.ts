@@ -9,34 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AccessibilityRouteImport } from './routes/accessibility'
-import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as MemberRouteImport } from './routes/_member'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
-import { Route as AuthenticatedWatchRouteImport } from './routes/_authenticated/watch'
-import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
-import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated/review'
-import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
-import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
-import { Route as AuthenticatedCoachRouteImport } from './routes/_authenticated/coach'
-import { Route as AuthenticatedCareerRouteImport } from './routes/_authenticated/career'
-import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
-import { Route as AuthenticatedSubscriptionSuccessRouteImport } from './routes/_authenticated/subscription.success'
-import { Route as AuthenticatedPlaybookIdRouteImport } from './routes/_authenticated/playbook.$id'
-import { Route as AuthenticatedAdminThemesRouteImport } from './routes/_authenticated/admin.themes'
-import { Route as AuthenticatedAdminExtrasRouteImport } from './routes/_authenticated/admin.extras'
+import { Route as LegalDocRouteImport } from './routes/legal.$doc'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
+import { Route as MemberAppIndexRouteImport } from './routes/_member/app.index'
+import { Route as MemberAdminIndexRouteImport } from './routes/_member/admin.index'
+import { Route as MemberAppTeachRouteImport } from './routes/_member/app.teach'
+import { Route as MemberAppRequestsRouteImport } from './routes/_member/app.requests'
+import { Route as MemberAppProfileRouteImport } from './routes/_member/app.profile'
+import { Route as MemberAppNotificationsRouteImport } from './routes/_member/app.notifications'
+import { Route as MemberAppMentoringRouteImport } from './routes/_member/app.mentoring'
+import { Route as MemberAppEarningsRouteImport } from './routes/_member/app.earnings'
+import { Route as MemberAppCompanyRouteImport } from './routes/_member/app.company'
+import { Route as MemberAppAvailabilityRouteImport } from './routes/_member/app.availability'
+import { Route as MemberAdminSettingsRouteImport } from './routes/_member/admin.settings'
+import { Route as MemberAdminSessionsRouteImport } from './routes/_member/admin.sessions'
+import { Route as MemberAdminRequestsRouteImport } from './routes/_member/admin.requests'
+import { Route as MemberAdminPeopleRouteImport } from './routes/_member/admin.people'
+import { Route as MemberAdminPayRouteImport } from './routes/_member/admin.pay'
+import { Route as MemberAdminModulesRouteImport } from './routes/_member/admin.modules'
+import { Route as MemberAdminLeadsRouteImport } from './routes/_member/admin.leads'
+import { Route as MemberAdminInstructorsRouteImport } from './routes/_member/admin.instructors'
+import { Route as MemberAdminIncidentsRouteImport } from './routes/_member/admin.incidents'
+import { Route as MemberAdminCreditsRouteImport } from './routes/_member/admin.credits'
+import { Route as MemberAdminCompaniesRouteImport } from './routes/_member/admin.companies'
+import { Route as MemberAdminAuditRouteImport } from './routes/_member/admin.audit'
+import { Route as MemberAppSessionsIndexRouteImport } from './routes/_member/app.sessions.index'
+import { Route as MemberAppCatalogIndexRouteImport } from './routes/_member/app.catalog.index'
+import { Route as MemberAppSessionsIdRouteImport } from './routes/_member/app.sessions.$id'
+import { Route as MemberAppCatalogSlugRouteImport } from './routes/_member/app.catalog.$slug'
 
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -44,13 +58,8 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccessibilityRoute = AccessibilityRouteImport.update({
-  id: '/accessibility',
-  path: '/accessibility',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedRoute = AuthenticatedRouteImport.update({
-  id: '/_authenticated',
+const MemberRoute = MemberRouteImport.update({
+  id: '/_member',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -58,225 +67,381 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/callback',
-  path: '/callback',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthenticatedWatchRoute = AuthenticatedWatchRouteImport.update({
-  id: '/watch',
-  path: '/watch',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedTodayRoute = AuthenticatedTodayRouteImport.update({
-  id: '/today',
-  path: '/today',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedReviewRoute = AuthenticatedReviewRouteImport.update({
-  id: '/review',
-  path: '/review',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCoachRoute = AuthenticatedCoachRouteImport.update({
-  id: '/coach',
-  path: '/coach',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedCareerRoute = AuthenticatedCareerRouteImport.update({
-  id: '/career',
-  path: '/career',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
-  id: '/api/public/stripe-webhook',
-  path: '/api/public/stripe-webhook',
+const LegalDocRoute = LegalDocRouteImport.update({
+  id: '/legal/$doc',
+  path: '/legal/$doc',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedSubscriptionSuccessRoute =
-  AuthenticatedSubscriptionSuccessRouteImport.update({
-    id: '/subscription/success',
-    path: '/subscription/success',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedPlaybookIdRoute = AuthenticatedPlaybookIdRouteImport.update({
-  id: '/playbook/$id',
-  path: '/playbook/$id',
-  getParentRoute: () => AuthenticatedRoute,
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminThemesRoute =
-  AuthenticatedAdminThemesRouteImport.update({
-    id: '/admin/themes',
-    path: '/admin/themes',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedAdminExtrasRoute =
-  AuthenticatedAdminExtrasRouteImport.update({
-    id: '/admin/extras',
-    path: '/admin/extras',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
+const MemberAppIndexRoute = MemberAppIndexRouteImport.update({
+  id: '/app/',
+  path: '/app/',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminIndexRoute = MemberAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppTeachRoute = MemberAppTeachRouteImport.update({
+  id: '/app/teach',
+  path: '/app/teach',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppRequestsRoute = MemberAppRequestsRouteImport.update({
+  id: '/app/requests',
+  path: '/app/requests',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppProfileRoute = MemberAppProfileRouteImport.update({
+  id: '/app/profile',
+  path: '/app/profile',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppNotificationsRoute = MemberAppNotificationsRouteImport.update({
+  id: '/app/notifications',
+  path: '/app/notifications',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppMentoringRoute = MemberAppMentoringRouteImport.update({
+  id: '/app/mentoring',
+  path: '/app/mentoring',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppEarningsRoute = MemberAppEarningsRouteImport.update({
+  id: '/app/earnings',
+  path: '/app/earnings',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppCompanyRoute = MemberAppCompanyRouteImport.update({
+  id: '/app/company',
+  path: '/app/company',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppAvailabilityRoute = MemberAppAvailabilityRouteImport.update({
+  id: '/app/availability',
+  path: '/app/availability',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminSettingsRoute = MemberAdminSettingsRouteImport.update({
+  id: '/admin/settings',
+  path: '/admin/settings',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminSessionsRoute = MemberAdminSessionsRouteImport.update({
+  id: '/admin/sessions',
+  path: '/admin/sessions',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminRequestsRoute = MemberAdminRequestsRouteImport.update({
+  id: '/admin/requests',
+  path: '/admin/requests',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminPeopleRoute = MemberAdminPeopleRouteImport.update({
+  id: '/admin/people',
+  path: '/admin/people',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminPayRoute = MemberAdminPayRouteImport.update({
+  id: '/admin/pay',
+  path: '/admin/pay',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminModulesRoute = MemberAdminModulesRouteImport.update({
+  id: '/admin/modules',
+  path: '/admin/modules',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminLeadsRoute = MemberAdminLeadsRouteImport.update({
+  id: '/admin/leads',
+  path: '/admin/leads',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminInstructorsRoute = MemberAdminInstructorsRouteImport.update({
+  id: '/admin/instructors',
+  path: '/admin/instructors',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminIncidentsRoute = MemberAdminIncidentsRouteImport.update({
+  id: '/admin/incidents',
+  path: '/admin/incidents',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminCreditsRoute = MemberAdminCreditsRouteImport.update({
+  id: '/admin/credits',
+  path: '/admin/credits',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminCompaniesRoute = MemberAdminCompaniesRouteImport.update({
+  id: '/admin/companies',
+  path: '/admin/companies',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAdminAuditRoute = MemberAdminAuditRouteImport.update({
+  id: '/admin/audit',
+  path: '/admin/audit',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppSessionsIndexRoute = MemberAppSessionsIndexRouteImport.update({
+  id: '/app/sessions/',
+  path: '/app/sessions/',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppCatalogIndexRoute = MemberAppCatalogIndexRouteImport.update({
+  id: '/app/catalog/',
+  path: '/app/catalog/',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppSessionsIdRoute = MemberAppSessionsIdRouteImport.update({
+  id: '/app/sessions/$id',
+  path: '/app/sessions/$id',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberAppCatalogSlugRoute = MemberAppCatalogSlugRouteImport.update({
+  id: '/app/catalog/$slug',
+  path: '/app/catalog/$slug',
+  getParentRoute: () => MemberRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/accessibility': typeof AccessibilityRoute
-  '/auth': typeof AuthRouteWithChildren
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/career': typeof AuthenticatedCareerRoute
-  '/coach': typeof AuthenticatedCoachRoute
-  '/onboarding': typeof AuthenticatedOnboardingRoute
-  '/profile': typeof AuthenticatedProfileRoute
-  '/review': typeof AuthenticatedReviewRoute
-  '/today': typeof AuthenticatedTodayRoute
-  '/watch': typeof AuthenticatedWatchRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/admin/extras': typeof AuthenticatedAdminExtrasRoute
-  '/admin/themes': typeof AuthenticatedAdminThemesRoute
-  '/playbook/$id': typeof AuthenticatedPlaybookIdRoute
-  '/subscription/success': typeof AuthenticatedSubscriptionSuccessRoute
-  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
+  '/admin/audit': typeof MemberAdminAuditRoute
+  '/admin/companies': typeof MemberAdminCompaniesRoute
+  '/admin/credits': typeof MemberAdminCreditsRoute
+  '/admin/incidents': typeof MemberAdminIncidentsRoute
+  '/admin/instructors': typeof MemberAdminInstructorsRoute
+  '/admin/leads': typeof MemberAdminLeadsRoute
+  '/admin/modules': typeof MemberAdminModulesRoute
+  '/admin/pay': typeof MemberAdminPayRoute
+  '/admin/people': typeof MemberAdminPeopleRoute
+  '/admin/requests': typeof MemberAdminRequestsRoute
+  '/admin/sessions': typeof MemberAdminSessionsRoute
+  '/admin/settings': typeof MemberAdminSettingsRoute
+  '/app/availability': typeof MemberAppAvailabilityRoute
+  '/app/company': typeof MemberAppCompanyRoute
+  '/app/earnings': typeof MemberAppEarningsRoute
+  '/app/mentoring': typeof MemberAppMentoringRoute
+  '/app/notifications': typeof MemberAppNotificationsRoute
+  '/app/profile': typeof MemberAppProfileRoute
+  '/app/requests': typeof MemberAppRequestsRoute
+  '/app/teach': typeof MemberAppTeachRoute
+  '/admin/': typeof MemberAdminIndexRoute
+  '/app/': typeof MemberAppIndexRoute
+  '/app/catalog/$slug': typeof MemberAppCatalogSlugRoute
+  '/app/sessions/$id': typeof MemberAppSessionsIdRoute
+  '/app/catalog/': typeof MemberAppCatalogIndexRoute
+  '/app/sessions/': typeof MemberAppSessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/accessibility': typeof AccessibilityRoute
-  '/auth': typeof AuthRouteWithChildren
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/career': typeof AuthenticatedCareerRoute
-  '/coach': typeof AuthenticatedCoachRoute
-  '/onboarding': typeof AuthenticatedOnboardingRoute
-  '/profile': typeof AuthenticatedProfileRoute
-  '/review': typeof AuthenticatedReviewRoute
-  '/today': typeof AuthenticatedTodayRoute
-  '/watch': typeof AuthenticatedWatchRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/admin/extras': typeof AuthenticatedAdminExtrasRoute
-  '/admin/themes': typeof AuthenticatedAdminThemesRoute
-  '/playbook/$id': typeof AuthenticatedPlaybookIdRoute
-  '/subscription/success': typeof AuthenticatedSubscriptionSuccessRoute
-  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
+  '/admin/audit': typeof MemberAdminAuditRoute
+  '/admin/companies': typeof MemberAdminCompaniesRoute
+  '/admin/credits': typeof MemberAdminCreditsRoute
+  '/admin/incidents': typeof MemberAdminIncidentsRoute
+  '/admin/instructors': typeof MemberAdminInstructorsRoute
+  '/admin/leads': typeof MemberAdminLeadsRoute
+  '/admin/modules': typeof MemberAdminModulesRoute
+  '/admin/pay': typeof MemberAdminPayRoute
+  '/admin/people': typeof MemberAdminPeopleRoute
+  '/admin/requests': typeof MemberAdminRequestsRoute
+  '/admin/sessions': typeof MemberAdminSessionsRoute
+  '/admin/settings': typeof MemberAdminSettingsRoute
+  '/app/availability': typeof MemberAppAvailabilityRoute
+  '/app/company': typeof MemberAppCompanyRoute
+  '/app/earnings': typeof MemberAppEarningsRoute
+  '/app/mentoring': typeof MemberAppMentoringRoute
+  '/app/notifications': typeof MemberAppNotificationsRoute
+  '/app/profile': typeof MemberAppProfileRoute
+  '/app/requests': typeof MemberAppRequestsRoute
+  '/app/teach': typeof MemberAppTeachRoute
+  '/admin': typeof MemberAdminIndexRoute
+  '/app': typeof MemberAppIndexRoute
+  '/app/catalog/$slug': typeof MemberAppCatalogSlugRoute
+  '/app/sessions/$id': typeof MemberAppSessionsIdRoute
+  '/app/catalog': typeof MemberAppCatalogIndexRoute
+  '/app/sessions': typeof MemberAppSessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/accessibility': typeof AccessibilityRoute
-  '/auth': typeof AuthRouteWithChildren
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/_authenticated/career': typeof AuthenticatedCareerRoute
-  '/_authenticated/coach': typeof AuthenticatedCoachRoute
-  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
-  '/_authenticated/profile': typeof AuthenticatedProfileRoute
-  '/_authenticated/review': typeof AuthenticatedReviewRoute
-  '/_authenticated/today': typeof AuthenticatedTodayRoute
-  '/_authenticated/watch': typeof AuthenticatedWatchRoute
-  '/auth/callback': typeof AuthCallbackRoute
-  '/_authenticated/admin/extras': typeof AuthenticatedAdminExtrasRoute
-  '/_authenticated/admin/themes': typeof AuthenticatedAdminThemesRoute
-  '/_authenticated/playbook/$id': typeof AuthenticatedPlaybookIdRoute
-  '/_authenticated/subscription/success': typeof AuthenticatedSubscriptionSuccessRoute
-  '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
+  '/_member': typeof MemberRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/join/$token': typeof JoinTokenRoute
+  '/legal/$doc': typeof LegalDocRoute
+  '/_member/admin/audit': typeof MemberAdminAuditRoute
+  '/_member/admin/companies': typeof MemberAdminCompaniesRoute
+  '/_member/admin/credits': typeof MemberAdminCreditsRoute
+  '/_member/admin/incidents': typeof MemberAdminIncidentsRoute
+  '/_member/admin/instructors': typeof MemberAdminInstructorsRoute
+  '/_member/admin/leads': typeof MemberAdminLeadsRoute
+  '/_member/admin/modules': typeof MemberAdminModulesRoute
+  '/_member/admin/pay': typeof MemberAdminPayRoute
+  '/_member/admin/people': typeof MemberAdminPeopleRoute
+  '/_member/admin/requests': typeof MemberAdminRequestsRoute
+  '/_member/admin/sessions': typeof MemberAdminSessionsRoute
+  '/_member/admin/settings': typeof MemberAdminSettingsRoute
+  '/_member/app/availability': typeof MemberAppAvailabilityRoute
+  '/_member/app/company': typeof MemberAppCompanyRoute
+  '/_member/app/earnings': typeof MemberAppEarningsRoute
+  '/_member/app/mentoring': typeof MemberAppMentoringRoute
+  '/_member/app/notifications': typeof MemberAppNotificationsRoute
+  '/_member/app/profile': typeof MemberAppProfileRoute
+  '/_member/app/requests': typeof MemberAppRequestsRoute
+  '/_member/app/teach': typeof MemberAppTeachRoute
+  '/_member/admin/': typeof MemberAdminIndexRoute
+  '/_member/app/': typeof MemberAppIndexRoute
+  '/_member/app/catalog/$slug': typeof MemberAppCatalogSlugRoute
+  '/_member/app/sessions/$id': typeof MemberAppSessionsIdRoute
+  '/_member/app/catalog/': typeof MemberAppCatalogIndexRoute
+  '/_member/app/sessions/': typeof MemberAppSessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/accessibility'
     | '/auth'
-    | '/privacy'
-    | '/terms'
-    | '/career'
-    | '/coach'
-    | '/onboarding'
-    | '/profile'
-    | '/review'
-    | '/today'
-    | '/watch'
-    | '/auth/callback'
-    | '/admin/extras'
-    | '/admin/themes'
-    | '/playbook/$id'
-    | '/subscription/success'
-    | '/api/public/stripe-webhook'
+    | '/demo'
+    | '/reset-password'
+    | '/join/$token'
+    | '/legal/$doc'
+    | '/admin/audit'
+    | '/admin/companies'
+    | '/admin/credits'
+    | '/admin/incidents'
+    | '/admin/instructors'
+    | '/admin/leads'
+    | '/admin/modules'
+    | '/admin/pay'
+    | '/admin/people'
+    | '/admin/requests'
+    | '/admin/sessions'
+    | '/admin/settings'
+    | '/app/availability'
+    | '/app/company'
+    | '/app/earnings'
+    | '/app/mentoring'
+    | '/app/notifications'
+    | '/app/profile'
+    | '/app/requests'
+    | '/app/teach'
+    | '/admin/'
+    | '/app/'
+    | '/app/catalog/$slug'
+    | '/app/sessions/$id'
+    | '/app/catalog/'
+    | '/app/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/accessibility'
     | '/auth'
-    | '/privacy'
-    | '/terms'
-    | '/career'
-    | '/coach'
-    | '/onboarding'
-    | '/profile'
-    | '/review'
-    | '/today'
-    | '/watch'
-    | '/auth/callback'
-    | '/admin/extras'
-    | '/admin/themes'
-    | '/playbook/$id'
-    | '/subscription/success'
-    | '/api/public/stripe-webhook'
+    | '/demo'
+    | '/reset-password'
+    | '/join/$token'
+    | '/legal/$doc'
+    | '/admin/audit'
+    | '/admin/companies'
+    | '/admin/credits'
+    | '/admin/incidents'
+    | '/admin/instructors'
+    | '/admin/leads'
+    | '/admin/modules'
+    | '/admin/pay'
+    | '/admin/people'
+    | '/admin/requests'
+    | '/admin/sessions'
+    | '/admin/settings'
+    | '/app/availability'
+    | '/app/company'
+    | '/app/earnings'
+    | '/app/mentoring'
+    | '/app/notifications'
+    | '/app/profile'
+    | '/app/requests'
+    | '/app/teach'
+    | '/admin'
+    | '/app'
+    | '/app/catalog/$slug'
+    | '/app/sessions/$id'
+    | '/app/catalog'
+    | '/app/sessions'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
-    | '/accessibility'
+    | '/_member'
     | '/auth'
-    | '/privacy'
-    | '/terms'
-    | '/_authenticated/career'
-    | '/_authenticated/coach'
-    | '/_authenticated/onboarding'
-    | '/_authenticated/profile'
-    | '/_authenticated/review'
-    | '/_authenticated/today'
-    | '/_authenticated/watch'
-    | '/auth/callback'
-    | '/_authenticated/admin/extras'
-    | '/_authenticated/admin/themes'
-    | '/_authenticated/playbook/$id'
-    | '/_authenticated/subscription/success'
-    | '/api/public/stripe-webhook'
+    | '/demo'
+    | '/reset-password'
+    | '/join/$token'
+    | '/legal/$doc'
+    | '/_member/admin/audit'
+    | '/_member/admin/companies'
+    | '/_member/admin/credits'
+    | '/_member/admin/incidents'
+    | '/_member/admin/instructors'
+    | '/_member/admin/leads'
+    | '/_member/admin/modules'
+    | '/_member/admin/pay'
+    | '/_member/admin/people'
+    | '/_member/admin/requests'
+    | '/_member/admin/sessions'
+    | '/_member/admin/settings'
+    | '/_member/app/availability'
+    | '/_member/app/company'
+    | '/_member/app/earnings'
+    | '/_member/app/mentoring'
+    | '/_member/app/notifications'
+    | '/_member/app/profile'
+    | '/_member/app/requests'
+    | '/_member/app/teach'
+    | '/_member/admin/'
+    | '/_member/app/'
+    | '/_member/app/catalog/$slug'
+    | '/_member/app/sessions/$id'
+    | '/_member/app/catalog/'
+    | '/_member/app/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  AccessibilityRoute: typeof AccessibilityRoute
-  AuthRoute: typeof AuthRouteWithChildren
-  PrivacyRoute: typeof PrivacyRoute
-  TermsRoute: typeof TermsRoute
-  ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
+  MemberRoute: typeof MemberRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  DemoRoute: typeof DemoRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  JoinTokenRoute: typeof JoinTokenRoute
+  LegalDocRoute: typeof LegalDocRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -286,18 +451,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/accessibility': {
-      id: '/accessibility'
-      path: '/accessibility'
-      fullPath: '/accessibility'
-      preLoaderRoute: typeof AccessibilityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
+    '/_member': {
+      id: '/_member'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteImport
+      preLoaderRoute: typeof MemberRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -307,150 +465,274 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_authenticated/watch': {
-      id: '/_authenticated/watch'
-      path: '/watch'
-      fullPath: '/watch'
-      preLoaderRoute: typeof AuthenticatedWatchRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/today': {
-      id: '/_authenticated/today'
-      path: '/today'
-      fullPath: '/today'
-      preLoaderRoute: typeof AuthenticatedTodayRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/review': {
-      id: '/_authenticated/review'
-      path: '/review'
-      fullPath: '/review'
-      preLoaderRoute: typeof AuthenticatedReviewRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/profile': {
-      id: '/_authenticated/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AuthenticatedProfileRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/onboarding': {
-      id: '/_authenticated/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/coach': {
-      id: '/_authenticated/coach'
-      path: '/coach'
-      fullPath: '/coach'
-      preLoaderRoute: typeof AuthenticatedCoachRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/career': {
-      id: '/_authenticated/career'
-      path: '/career'
-      fullPath: '/career'
-      preLoaderRoute: typeof AuthenticatedCareerRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/api/public/stripe-webhook': {
-      id: '/api/public/stripe-webhook'
-      path: '/api/public/stripe-webhook'
-      fullPath: '/api/public/stripe-webhook'
-      preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
+    '/legal/$doc': {
+      id: '/legal/$doc'
+      path: '/legal/$doc'
+      fullPath: '/legal/$doc'
+      preLoaderRoute: typeof LegalDocRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/subscription/success': {
-      id: '/_authenticated/subscription/success'
-      path: '/subscription/success'
-      fullPath: '/subscription/success'
-      preLoaderRoute: typeof AuthenticatedSubscriptionSuccessRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/playbook/$id': {
-      id: '/_authenticated/playbook/$id'
-      path: '/playbook/$id'
-      fullPath: '/playbook/$id'
-      preLoaderRoute: typeof AuthenticatedPlaybookIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/_member/app/': {
+      id: '/_member/app/'
+      path: '/app'
+      fullPath: '/app/'
+      preLoaderRoute: typeof MemberAppIndexRouteImport
+      parentRoute: typeof MemberRoute
     }
-    '/_authenticated/admin/themes': {
-      id: '/_authenticated/admin/themes'
-      path: '/admin/themes'
-      fullPath: '/admin/themes'
-      preLoaderRoute: typeof AuthenticatedAdminThemesRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/_member/admin/': {
+      id: '/_member/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof MemberAdminIndexRouteImport
+      parentRoute: typeof MemberRoute
     }
-    '/_authenticated/admin/extras': {
-      id: '/_authenticated/admin/extras'
-      path: '/admin/extras'
-      fullPath: '/admin/extras'
-      preLoaderRoute: typeof AuthenticatedAdminExtrasRouteImport
-      parentRoute: typeof AuthenticatedRoute
+    '/_member/app/teach': {
+      id: '/_member/app/teach'
+      path: '/app/teach'
+      fullPath: '/app/teach'
+      preLoaderRoute: typeof MemberAppTeachRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/requests': {
+      id: '/_member/app/requests'
+      path: '/app/requests'
+      fullPath: '/app/requests'
+      preLoaderRoute: typeof MemberAppRequestsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/profile': {
+      id: '/_member/app/profile'
+      path: '/app/profile'
+      fullPath: '/app/profile'
+      preLoaderRoute: typeof MemberAppProfileRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/notifications': {
+      id: '/_member/app/notifications'
+      path: '/app/notifications'
+      fullPath: '/app/notifications'
+      preLoaderRoute: typeof MemberAppNotificationsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/mentoring': {
+      id: '/_member/app/mentoring'
+      path: '/app/mentoring'
+      fullPath: '/app/mentoring'
+      preLoaderRoute: typeof MemberAppMentoringRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/earnings': {
+      id: '/_member/app/earnings'
+      path: '/app/earnings'
+      fullPath: '/app/earnings'
+      preLoaderRoute: typeof MemberAppEarningsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/company': {
+      id: '/_member/app/company'
+      path: '/app/company'
+      fullPath: '/app/company'
+      preLoaderRoute: typeof MemberAppCompanyRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/availability': {
+      id: '/_member/app/availability'
+      path: '/app/availability'
+      fullPath: '/app/availability'
+      preLoaderRoute: typeof MemberAppAvailabilityRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/settings': {
+      id: '/_member/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof MemberAdminSettingsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/sessions': {
+      id: '/_member/admin/sessions'
+      path: '/admin/sessions'
+      fullPath: '/admin/sessions'
+      preLoaderRoute: typeof MemberAdminSessionsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/requests': {
+      id: '/_member/admin/requests'
+      path: '/admin/requests'
+      fullPath: '/admin/requests'
+      preLoaderRoute: typeof MemberAdminRequestsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/people': {
+      id: '/_member/admin/people'
+      path: '/admin/people'
+      fullPath: '/admin/people'
+      preLoaderRoute: typeof MemberAdminPeopleRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/pay': {
+      id: '/_member/admin/pay'
+      path: '/admin/pay'
+      fullPath: '/admin/pay'
+      preLoaderRoute: typeof MemberAdminPayRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/modules': {
+      id: '/_member/admin/modules'
+      path: '/admin/modules'
+      fullPath: '/admin/modules'
+      preLoaderRoute: typeof MemberAdminModulesRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/leads': {
+      id: '/_member/admin/leads'
+      path: '/admin/leads'
+      fullPath: '/admin/leads'
+      preLoaderRoute: typeof MemberAdminLeadsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/instructors': {
+      id: '/_member/admin/instructors'
+      path: '/admin/instructors'
+      fullPath: '/admin/instructors'
+      preLoaderRoute: typeof MemberAdminInstructorsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/incidents': {
+      id: '/_member/admin/incidents'
+      path: '/admin/incidents'
+      fullPath: '/admin/incidents'
+      preLoaderRoute: typeof MemberAdminIncidentsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/credits': {
+      id: '/_member/admin/credits'
+      path: '/admin/credits'
+      fullPath: '/admin/credits'
+      preLoaderRoute: typeof MemberAdminCreditsRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/companies': {
+      id: '/_member/admin/companies'
+      path: '/admin/companies'
+      fullPath: '/admin/companies'
+      preLoaderRoute: typeof MemberAdminCompaniesRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/admin/audit': {
+      id: '/_member/admin/audit'
+      path: '/admin/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof MemberAdminAuditRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/sessions/': {
+      id: '/_member/app/sessions/'
+      path: '/app/sessions'
+      fullPath: '/app/sessions/'
+      preLoaderRoute: typeof MemberAppSessionsIndexRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/catalog/': {
+      id: '/_member/app/catalog/'
+      path: '/app/catalog'
+      fullPath: '/app/catalog/'
+      preLoaderRoute: typeof MemberAppCatalogIndexRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/sessions/$id': {
+      id: '/_member/app/sessions/$id'
+      path: '/app/sessions/$id'
+      fullPath: '/app/sessions/$id'
+      preLoaderRoute: typeof MemberAppSessionsIdRouteImport
+      parentRoute: typeof MemberRoute
+    }
+    '/_member/app/catalog/$slug': {
+      id: '/_member/app/catalog/$slug'
+      path: '/app/catalog/$slug'
+      fullPath: '/app/catalog/$slug'
+      preLoaderRoute: typeof MemberAppCatalogSlugRouteImport
+      parentRoute: typeof MemberRoute
     }
   }
 }
 
-interface AuthenticatedRouteChildren {
-  AuthenticatedCareerRoute: typeof AuthenticatedCareerRoute
-  AuthenticatedCoachRoute: typeof AuthenticatedCoachRoute
-  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
-  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
-  AuthenticatedReviewRoute: typeof AuthenticatedReviewRoute
-  AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
-  AuthenticatedWatchRoute: typeof AuthenticatedWatchRoute
-  AuthenticatedAdminExtrasRoute: typeof AuthenticatedAdminExtrasRoute
-  AuthenticatedAdminThemesRoute: typeof AuthenticatedAdminThemesRoute
-  AuthenticatedPlaybookIdRoute: typeof AuthenticatedPlaybookIdRoute
-  AuthenticatedSubscriptionSuccessRoute: typeof AuthenticatedSubscriptionSuccessRoute
+interface MemberRouteChildren {
+  MemberAdminAuditRoute: typeof MemberAdminAuditRoute
+  MemberAdminCompaniesRoute: typeof MemberAdminCompaniesRoute
+  MemberAdminCreditsRoute: typeof MemberAdminCreditsRoute
+  MemberAdminIncidentsRoute: typeof MemberAdminIncidentsRoute
+  MemberAdminInstructorsRoute: typeof MemberAdminInstructorsRoute
+  MemberAdminLeadsRoute: typeof MemberAdminLeadsRoute
+  MemberAdminModulesRoute: typeof MemberAdminModulesRoute
+  MemberAdminPayRoute: typeof MemberAdminPayRoute
+  MemberAdminPeopleRoute: typeof MemberAdminPeopleRoute
+  MemberAdminRequestsRoute: typeof MemberAdminRequestsRoute
+  MemberAdminSessionsRoute: typeof MemberAdminSessionsRoute
+  MemberAdminSettingsRoute: typeof MemberAdminSettingsRoute
+  MemberAppAvailabilityRoute: typeof MemberAppAvailabilityRoute
+  MemberAppCompanyRoute: typeof MemberAppCompanyRoute
+  MemberAppEarningsRoute: typeof MemberAppEarningsRoute
+  MemberAppMentoringRoute: typeof MemberAppMentoringRoute
+  MemberAppNotificationsRoute: typeof MemberAppNotificationsRoute
+  MemberAppProfileRoute: typeof MemberAppProfileRoute
+  MemberAppRequestsRoute: typeof MemberAppRequestsRoute
+  MemberAppTeachRoute: typeof MemberAppTeachRoute
+  MemberAdminIndexRoute: typeof MemberAdminIndexRoute
+  MemberAppIndexRoute: typeof MemberAppIndexRoute
+  MemberAppCatalogSlugRoute: typeof MemberAppCatalogSlugRoute
+  MemberAppSessionsIdRoute: typeof MemberAppSessionsIdRoute
+  MemberAppCatalogIndexRoute: typeof MemberAppCatalogIndexRoute
+  MemberAppSessionsIndexRoute: typeof MemberAppSessionsIndexRoute
 }
 
-const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedCareerRoute: AuthenticatedCareerRoute,
-  AuthenticatedCoachRoute: AuthenticatedCoachRoute,
-  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
-  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
-  AuthenticatedReviewRoute: AuthenticatedReviewRoute,
-  AuthenticatedTodayRoute: AuthenticatedTodayRoute,
-  AuthenticatedWatchRoute: AuthenticatedWatchRoute,
-  AuthenticatedAdminExtrasRoute: AuthenticatedAdminExtrasRoute,
-  AuthenticatedAdminThemesRoute: AuthenticatedAdminThemesRoute,
-  AuthenticatedPlaybookIdRoute: AuthenticatedPlaybookIdRoute,
-  AuthenticatedSubscriptionSuccessRoute: AuthenticatedSubscriptionSuccessRoute,
+const MemberRouteChildren: MemberRouteChildren = {
+  MemberAdminAuditRoute: MemberAdminAuditRoute,
+  MemberAdminCompaniesRoute: MemberAdminCompaniesRoute,
+  MemberAdminCreditsRoute: MemberAdminCreditsRoute,
+  MemberAdminIncidentsRoute: MemberAdminIncidentsRoute,
+  MemberAdminInstructorsRoute: MemberAdminInstructorsRoute,
+  MemberAdminLeadsRoute: MemberAdminLeadsRoute,
+  MemberAdminModulesRoute: MemberAdminModulesRoute,
+  MemberAdminPayRoute: MemberAdminPayRoute,
+  MemberAdminPeopleRoute: MemberAdminPeopleRoute,
+  MemberAdminRequestsRoute: MemberAdminRequestsRoute,
+  MemberAdminSessionsRoute: MemberAdminSessionsRoute,
+  MemberAdminSettingsRoute: MemberAdminSettingsRoute,
+  MemberAppAvailabilityRoute: MemberAppAvailabilityRoute,
+  MemberAppCompanyRoute: MemberAppCompanyRoute,
+  MemberAppEarningsRoute: MemberAppEarningsRoute,
+  MemberAppMentoringRoute: MemberAppMentoringRoute,
+  MemberAppNotificationsRoute: MemberAppNotificationsRoute,
+  MemberAppProfileRoute: MemberAppProfileRoute,
+  MemberAppRequestsRoute: MemberAppRequestsRoute,
+  MemberAppTeachRoute: MemberAppTeachRoute,
+  MemberAdminIndexRoute: MemberAdminIndexRoute,
+  MemberAppIndexRoute: MemberAppIndexRoute,
+  MemberAppCatalogSlugRoute: MemberAppCatalogSlugRoute,
+  MemberAppSessionsIdRoute: MemberAppSessionsIdRoute,
+  MemberAppCatalogIndexRoute: MemberAppCatalogIndexRoute,
+  MemberAppSessionsIndexRoute: MemberAppSessionsIndexRoute,
 }
 
-const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
-  AuthenticatedRouteChildren,
-)
-
-interface AuthRouteChildren {
-  AuthCallbackRoute: typeof AuthCallbackRoute
-}
-
-const AuthRouteChildren: AuthRouteChildren = {
-  AuthCallbackRoute: AuthCallbackRoute,
-}
-
-const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+const MemberRouteWithChildren =
+  MemberRoute._addFileChildren(MemberRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  AccessibilityRoute: AccessibilityRoute,
-  AuthRoute: AuthRouteWithChildren,
-  PrivacyRoute: PrivacyRoute,
-  TermsRoute: TermsRoute,
-  ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
+  MemberRoute: MemberRouteWithChildren,
+  AuthRoute: AuthRoute,
+  DemoRoute: DemoRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  JoinTokenRoute: JoinTokenRoute,
+  LegalDocRoute: LegalDocRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
