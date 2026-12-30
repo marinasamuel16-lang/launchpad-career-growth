@@ -50,7 +50,7 @@ function Teach() {
   return (
     <Page
       title="Teaching"
-      intro="Show what you have built, pass the test and practice lesson, then teach it your way."
+      intro="Teach professionals a skill that solves their task, so they can do it again without you."
     >
       <Load q={app}>
         {(a) => (
@@ -191,7 +191,7 @@ function EditShowcase({
   );
   return (
     <Panel
-      title="Edit projects and teaching"
+      title="Edit skills and projects"
       note="Changes show right away. A module you add opens for booking once you pass its test and practice lesson."
     >
       <form
@@ -266,10 +266,10 @@ function Qualify({ me }: { me: Me }) {
               ))}
               <Panel
                 title="Your projects"
-                note="Professionals see these when they choose an instructor."
+                note="Only you and LaunchPad can see these."
                 action={
                   <Button variant="outline" onClick={() => setEdit(true)}>
-                    Edit projects and teaching
+                    Edit skills and projects
                   </Button>
                 }
               >
@@ -332,7 +332,7 @@ function ModuleCard({
   );
   const attempts = useAttempts();
   const steps: [string, boolean][] = [
-    ["Plan your own session", !!mine],
+    ["Say what skill you teach", !!mine],
     ["Pass the qualification test", ["pending_review", "qualified"].includes(q?.status ?? "")],
     ["Pass the written exercises and teach a scored practice lesson", q?.status === "qualified"],
   ];
@@ -354,7 +354,7 @@ function ModuleCard({
       </ol>
       <div className="mb-6 grid gap-6 text-sm md:grid-cols-2">
         <div>
-          <h3 className="font-medium">Your session</h3>
+          <h3 className="font-medium">Your skill</h3>
           {mine ? (
             <>
               <p className="mt-1 font-medium">{mine.title}</p>
@@ -363,10 +363,10 @@ function ModuleCard({
           ) : (
             <>
               <p className="mt-1 text-muted-foreground">
-                You haven't said how you would teach this one.
+                You haven't said what you would teach here.
               </p>
               <Button size="sm" variant="outline" className="mt-2" onClick={onEdit}>
-                Plan your session
+                Add your skill
               </Button>
             </>
           )}

@@ -667,15 +667,15 @@ describe("instructors, curriculum and assessments", () => {
       (await w.ann.rpc("module_instructors", { p_module: w.module })).find(
         (i) => i.user_id === s.id,
       );
-    assert.equal((await card()).session_title, "How I tidy messy notes");
-    assert.equal((await card()).projects.length, 2);
-    // Once they can be booked, their work is visible and their resume still is not.
-    assert.deepEqual(await seen(w.ann), [0, 2, 1]);
+    assert.equal((await card()).skill, "How I tidy messy notes");
+    assert.equal((await card()).projects, undefined);
+    // Once they can be booked, the skill they teach is visible. Resume and projects stay with LaunchPad.
+    assert.deepEqual(await seen(w.ann), [0, 0, 1]);
     await s.rpc("save_showcase", {
       p_projects: [project],
       p_approaches: [{ ...plan, title: "A better name" }],
     });
-    assert.equal((await card()).session_title, "A better name");
+    assert.equal((await card()).skill, "A better name");
     await s.rpc("delete_resume");
     assert.deepEqual(await seen(w.founder), [0, 1, 1]);
     const decide = (yes) =>

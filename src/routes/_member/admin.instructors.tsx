@@ -298,7 +298,7 @@ function Instructors() {
       {open?.kind === "score" && (
         <FormModal
           title={`Score ${open.q.person?.full_name}'s practice lesson`}
-          note="Use the scoring guide in the module materials. They teach in their own way, so judge the result, not the method. To qualify: every written exercise passed, an average of 3, no 1s, and at least 3 on the first line, data rules."
+          note="Use the scoring guide in the module materials. Judge whether the professional could solve their task again alone, not the method. To qualify: every written exercise passed, an average of 3, no 1s, and at least 3 on the first line, data rules."
           button="Save result"
           done="Result saved."
           onClose={() => setOpen(null)}

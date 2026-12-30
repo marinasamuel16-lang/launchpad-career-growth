@@ -262,7 +262,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
                 "Not added yet"
               ),
             ],
-            ["Learning goal", b.objective || null],
+            ["Task or problem to solve", b.objective || null],
             ["Note", b.status_note || null],
           ]}
         />

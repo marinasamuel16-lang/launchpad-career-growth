@@ -96,14 +96,13 @@ test("a professional books, and the credits are held", async () => {
   const start = balance();
   await go(p, "/app/catalog");
   await p.getByRole("link", { name: /See details and book.*AI/ }).click();
-  await p.getByText("How I turn messy notes into an update people read").waitFor();
-  await p.getByText("See Maya's projects").click();
-  await p.getByText("Lab notes to weekly update", { exact: true }).waitFor();
+  await p.getByText("Turning rough notes into a clear update").waitFor();
+  assert.equal(await p.getByText("Lab notes to weekly update").count(), 0);
   await p.getByRole("radio", { name: /Maya Chen/ }).check();
   await p.getByLabel("Software you will practice in").selectOption("Microsoft Copilot");
   await p
-    .getByLabel("What do you want to be able to do")
-    .fill("Write clear prompts for weekly updates.");
+    .getByLabel("What task or problem do you want to solve?")
+    .fill("I rewrite rough notes into a weekly update.");
   const send = p.getByRole("button", { name: "Request session" });
   assert.ok(await send.isDisabled());
   await p.getByRole("group", { name: "Day" }).getByRole("button").nth(4).click();
@@ -320,9 +319,9 @@ test("a student applies with projects and a plan, and the founder reviews both",
   await n.getByLabel("Project 1 name").fill("Food pantry stock list");
   await n.getByLabel(/What did you do/).fill("I built a list that warns us before we run out.");
   await n.getByRole("checkbox", { name: /Excel/ }).check();
-  await n.getByLabel("Name your session").fill("Never run out again");
+  await n.getByLabel("What skill would you teach?").fill("Knowing before you run out");
   await n
-    .getByLabel("How would you teach it?")
+    .getByLabel(/What problems does it solve/)
     .fill("I show my stock list, then we build one for a task like yours.");
   await n.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
   await n.getByLabel(/What have you done/).fill("I have trained six new volunteers.");
@@ -331,7 +330,7 @@ test("a student applies with projects and a plan, and the founder reviews both",
   await n.getByText("Your application is being reviewed").waitFor();
   await go(f, "/admin/instructors");
   const card = f.getByRole("listitem").filter({ hasText: "Food pantry stock list" }).first();
-  await card.getByText("Never run out again").waitFor();
+  await card.getByText("Knowing before you run out").waitFor();
   const [cv] = await Promise.all([f.waitForEvent("download"), press(f, /Open resume/, card)]);
   assert.equal(cv.suggestedFilename(), "sample-resume.pdf");
   await press(f, "Approve", card);
@@ -339,11 +338,11 @@ test("a student applies with projects and a plan, and the founder reviews both",
   await said(f, "Saved");
   await go(n, "/app/teach");
   await n.getByRole("heading", { name: "Your projects" }).waitFor();
-  await n.getByText("Never run out again").first().waitFor();
-  await press(n, "Edit projects and teaching");
-  await n.getByLabel("Name your session").fill("Never run out of anything");
+  await n.getByText("Knowing before you run out").first().waitFor();
+  await press(n, "Edit skills and projects");
+  await n.getByLabel("What skill would you teach?").fill("Keeping any list current");
   await press(n, "Save");
-  await n.getByText("Never run out of anything").first().waitFor();
+  await n.getByText("Keeping any list current").first().waitFor();
 });
 test("founder: score a lesson, settle a dispute, approve and record pay, change a rate", async () => {
   const f = await as("founder");
@@ -445,9 +444,9 @@ test("registration and onboarding for a student, on a phone", liveOnly, async ()
     await p.getByLabel("Project 1 name").fill("Study planner");
     await p.getByLabel(/What did you do/).fill("I built a planner my classmates now use.");
     await p.getByRole("checkbox", { name: /Excel/ }).check();
-    await p.getByLabel("Name your session").fill("Plan a week in ten minutes");
+    await p.getByLabel("What skill would you teach?").fill("Plan a week in ten minutes");
     await p
-      .getByLabel("How would you teach it?")
+      .getByLabel(/What problems does it solve/)
       .fill("I show my planner, then we build one for a task like yours.");
     await p.getByLabel(/whenever I teach/).check();
     await p.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");

@@ -4,7 +4,6 @@ import { db } from "@/integrations/supabase/client";
 import { rpc, useAction, useMe, useRows, useRpc, useSettings } from "@/lib/api";
 import { plural, when } from "@/lib/format";
 import { Busy, Check, DataRules, Empty, Facts, Field, Load, Panel, Select } from "@/components/kit";
-import { Projects, type Project } from "@/components/showcase";
 import { SlotPicker } from "@/components/slots";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,9 +20,8 @@ type Instructor = {
   rating: number | null;
   reviews: number;
   sessions: number;
-  session_title: string | null;
+  skill: string | null;
   approach: string | null;
-  projects: Project[];
 };
 export type Target = {
   title: string;
@@ -48,6 +46,7 @@ export function BookingForm({ target: t }: { target: Target }) {
   const [software, setSoftware] = useState(t.request?.software ?? "");
   const [level, setLevel] = useState(t.request?.level ?? "beginner");
   const [objective, setObjective] = useState(t.request?.objective ?? "");
+  const task = objective.trim().length >= 10;
   const [slot, setSlot] = useState<string | null>(null);
   const [ack, setAck] = useState(false);
   const key = useRef(crypto.randomUUID());
@@ -111,10 +110,48 @@ export function BookingForm({ target: t }: { target: Target }) {
   ];
   return (
     <div className="space-y-6">
+      <Panel title={t.request ? "1. Confirm your setup" : "1. Describe your task"}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Software you will practice in" hint="Use what your company has approved.">
+            {(p) => (
+              <Select {...p} value={software} onChange={(e) => setSoftware(e.target.value)}>
+                <option value="">Choose one</option>
+                {[...new Set([...(t.request ? [t.request.software] : []), ...tools])].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Your level">
+            {(p) => (
+              <Select {...p} value={level} onChange={(e) => setLevel(e.target.value)}>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </Select>
+            )}
+          </Field>
+          <Field
+            label="What task or problem do you want to solve?"
+            hint="Your lesson is built around this. Describe it in general terms, such as “I combine five weekly files by hand.” Leave out company data, names, customers and anything confidential."
+            className="sm:col-span-2"
+          >
+            {(p) => (
+              <Textarea
+                {...p}
+                rows={3}
+                maxLength={1000}
+                value={objective}
+                onChange={(e) => setObjective(e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+      </Panel>
       {!t.request && (
         <Panel
-          title="1. Choose your instructor"
-          note="Everyone covers the same objectives. Each instructor gets you there with their own work and way of teaching."
+          title="2. Choose your instructor"
+          note="Pick someone who teaches the skill your task needs."
         >
           <Load q={people}>
             {(ps) =>
@@ -148,9 +185,7 @@ export function BookingForm({ target: t }: { target: Target }) {
                           <span className="block text-sm text-muted-foreground">
                             {[p.major, p.university].filter(Boolean).join(", ")}
                           </span>
-                          {p.session_title && (
-                            <span className="mt-2 block font-medium">{p.session_title}</span>
-                          )}
+                          {p.skill && <span className="mt-2 block font-medium">{p.skill}</span>}
                           {(p.approach || p.bio) && (
                             <span className="mt-1 block text-sm">{p.approach || p.bio}</span>
                           )}
@@ -161,16 +196,6 @@ export function BookingForm({ target: t }: { target: Target }) {
                           </span>
                         </span>
                       </label>
-                      {p.projects.length > 0 && (
-                        <details className="border-t px-4 py-3">
-                          <summary className="cursor-pointer text-sm font-medium text-primary">
-                            See {p.full_name.split(" ")[0]}'s projects
-                          </summary>
-                          <div className="mt-3">
-                            <Projects items={p.projects} />
-                          </div>
-                        </details>
-                      )}
                     </div>
                   ))}
                 </div>
@@ -179,44 +204,6 @@ export function BookingForm({ target: t }: { target: Target }) {
           </Load>
         </Panel>
       )}
-      <Panel title={t.request ? "1. Confirm your setup" : "2. Tell them about you"}>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Software you will practice in" hint="Use what your company has approved.">
-            {(p) => (
-              <Select {...p} value={software} onChange={(e) => setSoftware(e.target.value)}>
-                <option value="">Choose one</option>
-                {[...new Set([...(t.request ? [t.request.software] : []), ...tools])].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Your level">
-            {(p) => (
-              <Select {...p} value={level} onChange={(e) => setLevel(e.target.value)}>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </Select>
-            )}
-          </Field>
-          <Field
-            label="What do you want to be able to do afterwards?"
-            hint="Describe a task like yours in general terms, so your instructor can plan around it. No company data, names, customers or confidential details."
-            className="sm:col-span-2"
-          >
-            {(p) => (
-              <Textarea
-                {...p}
-                rows={3}
-                maxLength={1000}
-                value={objective}
-                onChange={(e) => setObjective(e.target.value)}
-              />
-            )}
-          </Field>
-        </div>
-      </Panel>
       <Panel title={t.request ? "2. Pick a time" : "3. Pick a time"}>
         {who ? (
           <SlotPicker
@@ -234,6 +221,7 @@ export function BookingForm({ target: t }: { target: Target }) {
         <Facts
           items={[
             ["Session", t.title],
+            ["Your task", objective.trim() || "Not described yet"],
             ["Time", slot ? when(slot) : "Not chosen yet"],
             ["Credits", `${t.credits} of ${available} available`],
             [
@@ -253,17 +241,18 @@ export function BookingForm({ target: t }: { target: Target }) {
         <Busy
           size="lg"
           busy={book.isPending}
-          disabled={!who || !software || !slot || !ack}
+          disabled={!who || !software || !task || !slot || !ack}
           onClick={() => book.mutate()}
         >
           Request session
         </Busy>
-        {(!who || !software || !slot || !ack) && (
+        {(!who || !software || !task || !slot || !ack) && (
           <p className="mt-2 text-sm text-muted-foreground">
             Still needed:{" "}
             {[
-              !who && "an instructor",
+              !task && "your task",
               !software && "your software",
+              !who && "an instructor",
               !slot && "a time",
               !ack && "the data-sharing rules",
             ]

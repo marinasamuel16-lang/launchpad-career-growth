@@ -39,8 +39,8 @@ function Detail() {
                     ))}
                   </ul>
                   <p className="mt-4 text-sm text-muted-foreground">
-                    There is no script. Your instructor shows how they work, then helps you do it
-                    for a case like yours.
+                    You bring the task or problem. Your instructor teaches the skill that solves it,
+                    until you can do it again on your own.
                   </p>
                 </div>
                 <dl className="space-y-4 text-sm">

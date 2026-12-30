@@ -37,8 +37,8 @@ export function ShowcaseFields({
       <fieldset className="space-y-4">
         <legend className="font-medium">Projects that show your skill</legend>
         <p className="text-sm text-muted-foreground">
-          Class work, clubs, jobs or things you made for yourself. Professionals see these once you
-          are approved, so leave out anything confidential.
+          Class work, clubs, jobs or things you made for yourself. Only LaunchPad sees these, to
+          decide on your application. Leave out anything confidential.
         </p>
         {s.projects.map((p, i) => (
           <div key={i} className="space-y-4 rounded-lg border p-4">
@@ -102,9 +102,10 @@ export function ShowcaseFields({
         )}
       </fieldset>
       <fieldset className="space-y-4">
-        <legend className="font-medium">What you would teach, and how</legend>
+        <legend className="font-medium">Skills you would teach</legend>
         <p className="text-sm text-muted-foreground">
-          Each module is a set of learning objectives. How you get someone there is up to you.
+          Each lesson starts with a professional's own task or problem. You teach the skill that
+          solves it, in your own way, until they can do it again without you.
         </p>
         {modules.map((m) => {
           const a = s.approaches.find((x) => x.module_id === m.id);
@@ -137,8 +138,8 @@ export function ShowcaseFields({
                     </ul>
                   </div>
                   <Field
-                    label="Name your session"
-                    hint="For example: How I turn messy lab data into a one-click report"
+                    label="What skill would you teach?"
+                    hint="For example: Turning weekly files into a report that refreshes"
                   >
                     {(f) => (
                       <Input
@@ -152,8 +153,8 @@ export function ShowcaseFields({
                     )}
                   </Field>
                   <Field
-                    label="How would you teach it?"
-                    hint="What would you show from your own work, and how would you bring it to the professional's case?"
+                    label="What problems does it solve, and how would you teach it?"
+                    hint="Professionals read this when they choose an instructor."
                   >
                     {(f) => (
                       <Textarea

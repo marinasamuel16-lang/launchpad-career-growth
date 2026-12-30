@@ -154,7 +154,7 @@ function Landing() {
             ],
             [
               "Clear learning objectives",
-              "Every module says what your people will be able to do, with a check before and after. Each instructor gets them there through their own projects and way of working.",
+              "Every module says what your people will be able to do. Each lesson starts from a task they need to solve, with a check before and after.",
             ],
             [
               "Your approved software",
@@ -174,11 +174,11 @@ function Landing() {
             ["Your company buys credits", "One credit is 30 minutes. A standard hour uses two."],
             [
               "An employee books",
-              "They pick a module, an instructor whose work fits theirs and a time that suits them.",
+              "They describe a task or problem in general terms, then pick an instructor who teaches that skill and a time.",
             ],
             [
               "They learn by doing",
-              "The instructor shows how they work, then helps the employee do it for a similar, fictional case in their own approved environment.",
+              "The instructor teaches the skill on a similar, fictional case. The employee does the work, in their own approved environment, until they can repeat it.",
             ],
             [
               "The network opens",
@@ -298,7 +298,7 @@ function Landing() {
             ],
             [
               "Your way of teaching",
-              "A module gives you the learning objectives. You bring your projects and your method, with a prep kit and practice files to draw on. You pass a test and a practice lesson before you teach a module.",
+              "A module gives you the learning objectives. The professional brings a task, and you teach the skill that solves it in your own way. You pass a test and a practice lesson before you teach a module.",
             ],
             [
               "A professional network",

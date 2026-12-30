@@ -1805,8 +1805,8 @@ insert into exchange_demo.modules (slug, title, summary, audience, duration_minu
    array['Excel for Microsoft 365 (Windows)', 'Excel for Microsoft 365 (Mac)', 'Excel 2021 or later', 'Excel for the web'], 'published', 2);
 insert into exchange_demo.module_versions (module_id, version, notes, is_current) select id, '0.0', 'Placeholder until the curriculum package is loaded.', true from exchange_demo.modules;
 
--- Teaching their own way. A module is a set of learning objectives. Students show what they have built and how they would
--- teach it, and LaunchPad reviews each person's resume and projects first. The test, the two written exercises and the
+-- Skills for a professional's task. A module is a set of learning objectives. Each lesson starts from the professional's own
+-- task, and the student teaches the skill that solves it. LaunchPad reviews each person's resume and projects first. The test, the two written exercises and the
 -- scored practice lesson still come after that review.
 
 alter table exchange_demo.instructor_applications add column rules_version text, add column rules_agreed_at timestamptz;
@@ -1840,7 +1840,7 @@ alter table exchange_demo.teaching_approaches enable row level security;
 alter table exchange_demo.instructor_resumes enable row level security;
 revoke all on exchange_demo.instructor_projects, exchange_demo.teaching_approaches, exchange_demo.instructor_resumes from anon, exchange_demo_member;
 grant select on exchange_demo.instructor_projects, exchange_demo.teaching_approaches, exchange_demo.instructor_resumes to exchange_demo_member;
-create policy "visible projects" on exchange_demo.instructor_projects for select to exchange_demo_member using (exchange_demo_app.can_view_profile(user_id));
+create policy "own projects" on exchange_demo.instructor_projects for select to exchange_demo_member using (user_id = auth.uid() or exchange_demo_app.is_admin());
 create policy "visible approaches" on exchange_demo.teaching_approaches for select to exchange_demo_member using (exchange_demo_app.can_view_profile(user_id));
 create policy "own resume" on exchange_demo.instructor_resumes for select to exchange_demo_member using (user_id = auth.uid() or exchange_demo_app.is_admin());
 
@@ -1877,7 +1877,7 @@ begin
   for x in select value from jsonb_array_elements(p_approaches) loop
     if not exists (select 1 from exchange_demo.modules m where m.id = (x ->> 'module_id')::uuid and m.status = 'published') then perform exchange_demo_app.fail('That module is not available.'); end if;
     if length(trim(coalesce(x ->> 'title', ''))) not between 5 and 120 or length(trim(coalesce(x ->> 'approach', ''))) not between 40 and 1500 then
-      perform exchange_demo_app.fail('For each module, name your session and describe how you would teach it in a few sentences.'); end if;
+      perform exchange_demo_app.fail('For each module, name the skill and describe in a few sentences what it solves and how you would teach it.'); end if;
   end loop;
   delete from exchange_demo.instructor_projects where user_id = p_user;
   insert into exchange_demo.instructor_projects (user_id, title, summary, link, sort)
@@ -1976,14 +1976,13 @@ begin
 end $$;
 drop function exchange_demo.module_instructors(uuid);
 create function exchange_demo.module_instructors(p_module uuid) returns table (user_id uuid, full_name text, headline text, bio text, university text, major text,
-  graduation_year int, rating numeric, reviews bigint, sessions bigint, session_title text, approach text, projects jsonb) language plpgsql stable security definer set search_path = '' as $$
+  graduation_year int, rating numeric, reviews bigint, sessions bigint, skill text, approach text) language plpgsql stable security definer set search_path = '' as $$
 begin
   perform exchange_demo_app.need_active();
   return query select p.id, p.full_name, p.headline, p.bio, e.university, e.major, e.graduation_year,
     (select round(avg(r.rating), 1) from exchange_demo.session_reviews r join exchange_demo.bookings b on b.id = r.booking_id where b.instructor_id = p.id and r.author_role = 'learner'),
     (select count(*) from exchange_demo.session_reviews r join exchange_demo.bookings b on b.id = r.booking_id where b.instructor_id = p.id and r.author_role = 'learner'),
-    (select count(*) from exchange_demo.bookings b where b.instructor_id = p.id and b.status = 'completed'), t.title, t.approach,
-    (select coalesce(jsonb_agg(jsonb_build_object('title', j.title, 'summary', j.summary, 'link', j.link) order by j.sort), '[]') from exchange_demo.instructor_projects j where j.user_id = p.id)
+    (select count(*) from exchange_demo.bookings b where b.instructor_id = p.id and b.status = 'completed'), t.title, t.approach
   from exchange_demo.instructor_qualifications q join exchange_demo.profiles p on p.id = q.user_id left join exchange_demo.eic_profiles e on e.user_id = p.id
     left join exchange_demo.teaching_approaches t on t.user_id = p.id and t.module_id = p_module
   where q.module_id = p_module and q.status = 'qualified' and exchange_demo_app.is_approved_instructor(p.id) and not exchange_demo_app.blocked(p.id) and p.id <> auth.uid()
@@ -2124,11 +2123,11 @@ begin
     ('leah', 'Three years of lab readings', 'I cleaned readings kept by nine different people into one table, wrote down the rules I used, and built the charts our lab now shows visitors.', 'https://example.com/fictional-lab-readings', 1),
     ('leah', 'Department Excel evening', 'A one-hour evening where people bring a boring task and leave with a faster way to do it. I have run it five times.', '', 2)) v(k, t, w, l, n2);
   insert into exchange_demo.teaching_approaches (user_id, module_id, title, approach) select (id_of ->> k)::uuid, m, t, w from (values
-    ('maya', ai, 'How I turn messy notes into an update people read', 'I show you the prompts I really use for my lab notes, including one that went wrong. Then you tell me about a similar task in general terms, and we build your version together on made-up notes until you can run it alone.'),
-    ('andre', xl, 'One button instead of an afternoon', 'I open my logistics workbook and break it on purpose so you see how it works. Then we rebuild the same idea for a report like yours, with practice files, and you do the last refresh without me.'),
-    ('sofia', xl, 'Finding the pattern in a messy export', 'I start from an ugly help desk export and think out loud while I clean it. You then clean a practice file shaped like the ones you deal with, and I only step in when you ask.'),
-    ('sofia', ai, 'Asking better questions about long documents', 'I show how I use an AI tool to question a long policy and check every answer against the page. We then try it on a fictional policy that is close to your kind of work.'),
-    ('leah', xl, 'Cleaning data other people typed', 'I show the lab table I inherited and the five fixes I make first. You pick the fixes that match your own work, try them on a practice file, and leave with your own short checklist.')) v(k, m, t, w);
+    ('maya', ai, 'Turning rough notes into a clear update', 'Good for status updates, meeting summaries and long emails. You describe the kind of update you write, we build a prompt for it on made-up notes, and you check the result line by line. You leave with a prompt you can use every week.'),
+    ('andre', xl, 'Turning weekly files into one report that refreshes', 'Good if you copy and paste the same files every week or month. We combine practice files shaped like yours, you add a new one, and you press refresh yourself. Then you repeat it from the start without my help.'),
+    ('sofia', xl, 'Cleaning up a messy export so you can trust it', 'Good for exports with mixed dates, blanks and duplicates. You name what usually goes wrong, and I teach you the steps that fix it and how to check the totals. You then clean a second file alone.'),
+    ('sofia', ai, 'Getting reliable answers from a long document', 'Good for policies, manuals and reports. I teach you how to ask narrow questions and check each answer against the page. You practice on a fictional policy, then write your own questions.'),
+    ('leah', xl, 'Fixing data that many people typed in', 'Good for shared lists and logs. You describe the mess in general terms, and I teach the fixes that match it on a practice file. You leave with a short checklist and do the last round yourself.')) v(k, m, t, w);
   insert into exchange_demo.instructor_qualifications (user_id, module_id, version_id, status, test_score, rubric_score, verified_by, verified_at) values
     ((id_of ->> 'maya')::uuid, ai, aiv, 'qualified', 100, 91, (id_of ->> 'founder')::uuid, now() - interval '60 days'),
     ((id_of ->> 'andre')::uuid, xl, xlv, 'qualified', 92, 84, (id_of ->> 'founder')::uuid, now() - interval '60 days'),
@@ -2163,7 +2162,7 @@ begin
     if extract(isodow from at) = 6 then at := at - interval '1 day' * case when r.d < 0 then 1 else -2 end; elsif extract(isodow from at) = 7 then at := at + interval '1 day' * case when r.d < 0 then -2 else 1 end; end if;
     insert into exchange_demo.bookings (org_id, learner_id, instructor_id, module_id, version_id, title, software, level, objective, starts_at, ends_at, credits, status, needs_resolution, meeting_url, status_note, settlement_no, delivered_at, closed_at, created_at)
     select org, (id_of ->> r.learner)::uuid, (id_of ->> r.teacher)::uuid, m.id, case r.m when 'ai' then aiv else xlv end, m.title, case r.m when 'ai' then 'Microsoft Copilot' else 'Excel for Microsoft 365 (Windows)' end, 'beginner',
-      case r.m when 'ai' then 'Write clearer status updates and check drafts for mistakes.' else 'Combine weekly reports without copying and pasting.' end,
+      case r.m when 'ai' then 'I rewrite rough meeting notes into a weekly update, and it takes me an hour.' else 'I copy five weekly files into one report by hand.' end,
       at, at + interval '60 minutes', 2, r.st::exchange_demo.booking_status, r.st = 'disputed', case when r.st <> 'requested' then 'https://meet.example.com/fictional-session-' || n end,
       case when r.st in ('no_show_learner', 'disputed') then r.words else '' end, case when r.st in ('completed', 'no_show_learner') then 1 else 0 end,
       case when r.st in ('completed', 'delivered') then at + interval '65 minutes' end, case when r.st in ('completed', 'no_show_learner') then at + interval '1 day' end, at - interval '6 days'

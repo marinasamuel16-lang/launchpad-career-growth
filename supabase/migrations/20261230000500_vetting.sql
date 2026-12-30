@@ -1,5 +1,5 @@
--- Teaching their own way. A module is a set of learning objectives. Students show what they have built and how they would
--- teach it, and LaunchPad reviews each person's resume and projects first. The test, the two written exercises and the
+-- Skills for a professional's task. A module is a set of learning objectives. Each lesson starts from the professional's own
+-- task, and the student teaches the skill that solves it. LaunchPad reviews each person's resume and projects first. The test, the two written exercises and the
 -- scored practice lesson still come after that review.
 
 alter table exchange.instructor_applications add column rules_version text, add column rules_agreed_at timestamptz;
@@ -33,7 +33,7 @@ alter table exchange.teaching_approaches enable row level security;
 alter table exchange.instructor_resumes enable row level security;
 revoke all on exchange.instructor_projects, exchange.teaching_approaches, exchange.instructor_resumes from anon, authenticated;
 grant select on exchange.instructor_projects, exchange.teaching_approaches, exchange.instructor_resumes to authenticated;
-create policy "visible projects" on exchange.instructor_projects for select to authenticated using (exchange_app.can_view_profile(user_id));
+create policy "own projects" on exchange.instructor_projects for select to authenticated using (user_id = auth.uid() or exchange_app.is_admin());
 create policy "visible approaches" on exchange.teaching_approaches for select to authenticated using (exchange_app.can_view_profile(user_id));
 create policy "own resume" on exchange.instructor_resumes for select to authenticated using (user_id = auth.uid() or exchange_app.is_admin());
 
@@ -70,7 +70,7 @@ begin
   for x in select value from jsonb_array_elements(p_approaches) loop
     if not exists (select 1 from exchange.modules m where m.id = (x ->> 'module_id')::uuid and m.status = 'published') then perform exchange_app.fail('That module is not available.'); end if;
     if length(trim(coalesce(x ->> 'title', ''))) not between 5 and 120 or length(trim(coalesce(x ->> 'approach', ''))) not between 40 and 1500 then
-      perform exchange_app.fail('For each module, name your session and describe how you would teach it in a few sentences.'); end if;
+      perform exchange_app.fail('For each module, name the skill and describe in a few sentences what it solves and how you would teach it.'); end if;
   end loop;
   delete from exchange.instructor_projects where user_id = p_user;
   insert into exchange.instructor_projects (user_id, title, summary, link, sort)
@@ -169,14 +169,13 @@ begin
 end $$;
 drop function exchange.module_instructors(uuid);
 create function exchange.module_instructors(p_module uuid) returns table (user_id uuid, full_name text, headline text, bio text, university text, major text,
-  graduation_year int, rating numeric, reviews bigint, sessions bigint, session_title text, approach text, projects jsonb) language plpgsql stable security definer set search_path = '' as $$
+  graduation_year int, rating numeric, reviews bigint, sessions bigint, skill text, approach text) language plpgsql stable security definer set search_path = '' as $$
 begin
   perform exchange_app.need_active();
   return query select p.id, p.full_name, p.headline, p.bio, e.university, e.major, e.graduation_year,
     (select round(avg(r.rating), 1) from exchange.session_reviews r join exchange.bookings b on b.id = r.booking_id where b.instructor_id = p.id and r.author_role = 'learner'),
     (select count(*) from exchange.session_reviews r join exchange.bookings b on b.id = r.booking_id where b.instructor_id = p.id and r.author_role = 'learner'),
-    (select count(*) from exchange.bookings b where b.instructor_id = p.id and b.status = 'completed'), t.title, t.approach,
-    (select coalesce(jsonb_agg(jsonb_build_object('title', j.title, 'summary', j.summary, 'link', j.link) order by j.sort), '[]') from exchange.instructor_projects j where j.user_id = p.id)
+    (select count(*) from exchange.bookings b where b.instructor_id = p.id and b.status = 'completed'), t.title, t.approach
   from exchange.instructor_qualifications q join exchange.profiles p on p.id = q.user_id left join exchange.eic_profiles e on e.user_id = p.id
     left join exchange.teaching_approaches t on t.user_id = p.id and t.module_id = p_module
   where q.module_id = p_module and q.status = 'qualified' and exchange_app.is_approved_instructor(p.id) and not exchange_app.blocked(p.id) and p.id <> auth.uid()
