@@ -1029,20 +1029,34 @@ begin
 end $$;
 create function exchange_demo.admin_review_qualification(p_qualification uuid, p_action text, p_scores jsonb, p_note text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare q exchange_demo.instructor_qualifications; pct int;
+declare q exchange_demo.instructor_qualifications; pct int; low int;
+  rubric constant text[] := array['Data protection', 'Accuracy', 'Clear explanation', 'Demonstration', 'Coaching', 'Active practice', 'Critical review', 'Time and close'];
 begin
   perform exchange_demo_app.need_admin();
   select * into q from exchange_demo.instructor_qualifications where id = p_qualification for update;
   if q.id is null then perform exchange_demo_app.fail('Qualification not found.'); end if;
-  if p_action = 'qualify' then
+  if p_action in ('qualify', 'retry') then
     if q.status <> 'pending_review' then perform exchange_demo_app.fail('The instructor needs to pass the qualification test first.'); end if;
-    select round(100.0 * sum(value::numeric) / (count(*) * 4)) into pct from jsonb_each_text(p_scores);
-    if pct is null then perform exchange_demo_app.fail('Score the practice lesson before approving.'); end if;
-    if pct < 75 then perform exchange_demo_app.fail('The practice lesson needs at least 75% on the teaching rubric.'); end if;
-    if coalesce((p_scores ->> 'Data protection')::int, 4) < 2 then perform exchange_demo_app.fail('A score of 1 for data protection means the instructor cannot be approved yet.'); end if;
+    if exists (select 1 from exchange_demo.teaching_evaluations where instructor_id = q.user_id and module_id = q.module_id and created_at > now() - interval '7 days') then
+      perform exchange_demo_app.fail('This instructor was scored in the last 7 days. They can try again after that.'); end if;
+    -- The written standard: items 13 and 14 of each module.
+    if exists (select 1 from unnest(rubric) r where coalesce(p_scores ->> r, '') !~ '^[1-4]$') then perform exchange_demo_app.fail('Score all eight parts of the practice lesson from 1 to 4.'); end if;
+    select round(100.0 * sum((p_scores ->> r)::int) / 32), min((p_scores ->> r)::int) into pct, low from unnest(rubric) r;
+    if p_action = 'qualify' then
+      if (p_scores -> 'Finding mistakes') is distinct from 'true'::jsonb or (p_scores -> 'Practical test') is distinct from 'true'::jsonb then
+        perform exchange_demo_app.fail('Confirm that the instructor passed both written exercises.'); end if;
+      if (p_scores ->> 'Data protection')::int < 3 then perform exchange_demo_app.fail('Data protection needs a score of at least 3.'); end if;
+      if low < 2 then perform exchange_demo_app.fail('A score of 1 on any part means the instructor cannot be approved yet.'); end if;
+      if pct < 75 then perform exchange_demo_app.fail('The practice lesson needs an average of at least 3.'); end if;
+    elsif nullif(trim(p_note), '') is null then perform exchange_demo_app.fail('Tell the instructor what to work on.'); end if;
     insert into exchange_demo.teaching_evaluations (instructor_id, module_id, evaluator_id, scores, percent, notes) values (q.user_id, q.module_id, auth.uid(), p_scores, pct, coalesce(p_note, ''));
-    update exchange_demo.instructor_qualifications set status = 'qualified', rubric_score = pct, review_note = coalesce(p_note, ''), verified_by = auth.uid(), verified_at = now(), updated_at = now() where id = q.id;
-    perform exchange_demo_app.notify(q.user_id, 'You are qualified to teach', (select title from exchange_demo.modules where id = q.module_id), '/app/availability');
+    if p_action = 'qualify' then
+      update exchange_demo.instructor_qualifications set status = 'qualified', rubric_score = pct, review_note = coalesce(p_note, ''), verified_by = auth.uid(), verified_at = now(), updated_at = now() where id = q.id;
+      perform exchange_demo_app.notify(q.user_id, 'You are qualified to teach', (select title from exchange_demo.modules where id = q.module_id), '/app/availability');
+    else
+      update exchange_demo.instructor_qualifications set rubric_score = pct, review_note = p_note, updated_at = now() where id = q.id;
+      perform exchange_demo_app.notify(q.user_id, 'Your practice lesson was scored', 'Read the feedback. You can try again after 7 days.', '/app/teach');
+    end if;
   elsif p_action = 'revoke' then
     update exchange_demo.instructor_qualifications set status = 'revoked', review_note = coalesce(p_note, ''), updated_at = now() where id = q.id;
     perform exchange_demo_app.notify(q.user_id, 'A teaching qualification was withdrawn', coalesce(p_note, ''), '/app/teach');
@@ -1303,8 +1317,8 @@ begin
   select * into a from exchange_demo.assessments where id = p_assessment;
   select * into v from exchange_demo.module_versions where id = a.version_id;
   if a.kind <> 'qualification' and not exists (select 1 from exchange_demo.bookings where id = p_booking and learner_id = me and module_id = v.module_id) then perform exchange_demo_app.fail('Open the assessment from your session.'); end if;
-  if a.kind = 'qualification' and (select count(*) from exchange_demo.assessment_attempts where user_id = me and assessment_id = a.id and created_at > now() - interval '1 day') >= 3 then
-    perform exchange_demo_app.fail('You have used three attempts today. Review the material and try again tomorrow.', 'rate_limited'); end if;
+  if a.kind = 'qualification' and exists (select 1 from exchange_demo.assessment_attempts where user_id = me and assessment_id = a.id and not passed and created_at > now() - interval '7 days') then
+    perform exchange_demo_app.fail('You can take this test again 7 days after your last try. Review the material first.', 'rate_limited'); end if;
   for q in select x.id, x.type, x.position, x.must_be_correct, k.correct, k.explanation from exchange_demo.assessment_questions x join exchange_demo.assessment_keys k on k.question_id = x.id where x.assessment_id = a.id order by x.position loop
     tot := tot + 1; ans := p_answers -> q.id::text;
     if q.type = 'short' then

@@ -182,7 +182,7 @@ function ModuleCard({ m, q }: { m: Module; q?: Qual }) {
   const steps: [string, boolean][] = [
     ["Study the lesson materials", !!q],
     ["Pass the qualification test", ["pending_review", "qualified"].includes(q?.status ?? "")],
-    ["Teach a scored practice lesson", q?.status === "qualified"],
+    ["Pass two written exercises and a scored practice lesson", q?.status === "qualified"],
   ];
   return (
     <Panel

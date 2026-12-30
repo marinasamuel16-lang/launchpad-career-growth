@@ -314,9 +314,18 @@ test("founder: score a lesson, settle a dispute, approve and record pay, change 
   await go(f, "/admin/instructors");
   await press(f, "Qualifications");
   await press(f, "Score lesson");
-  for (const s of await dialog(f).locator("select").all()) await s.selectOption("3");
-  await press(f, "Qualify instructor", dialog(f));
-  await said(f, "Instructor qualified");
+  for (const s of await dialog(f).locator("select").all()) {
+    const name = await s.getAttribute("name");
+    await s.selectOption(
+      name === "decision" ? "qualify" : /mistakes|Practical/.test(name) ? "yes" : "3",
+    );
+  }
+  await dialog(f).getByLabel("Data protection").selectOption("2");
+  await press(f, "Save result", dialog(f));
+  await f.getByText("Data protection needs a score of at least 3").first().waitFor();
+  await dialog(f).getByLabel("Data protection").selectOption("3");
+  await press(f, "Save result", dialog(f));
+  await said(f, "Result saved");
   await go(f, "/admin/sessions");
   await press(f, "Resolve");
   await dialog(f).getByLabel("Outcome").selectOption("incomplete");

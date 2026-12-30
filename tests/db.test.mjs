@@ -556,6 +556,13 @@ describe("instructors, curriculum and assessments", () => {
       }),
       /pass the qualification test/,
     );
+    await refuses(
+      s.rpc("submit_assessment", { p_assessment: qid, p_booking: null, p_answers: {} }),
+      /7 days after/,
+    );
+    sql(
+      `update assessment_attempts set created_at=now()-interval '8 days' where user_id='${s.id}'`,
+    );
     assert.equal(
       (
         await s.rpc("submit_assessment", {
@@ -567,21 +574,43 @@ describe("instructors, curriculum and assessments", () => {
       true,
     );
     await refuses(w.book(w.ann, hours(52), { p_instructor: s.id }), /not qualified/);
-    await refuses(
+    const lesson = (change = {}, action = "qualify", note = "Good") =>
       w.founder.rpc("admin_review_qualification", {
         p_qualification: q(),
-        p_action: "qualify",
-        p_scores: { clarity: 2, safety: 3 },
-        p_note: "",
-      }),
-      /75%/,
+        p_action: action,
+        p_scores: {
+          "Data protection": 3,
+          Accuracy: 3,
+          "Clear explanation": 3,
+          Demonstration: 3,
+          Coaching: 3,
+          "Active practice": 3,
+          "Critical review": 3,
+          "Time and close": 3,
+          "Finding mistakes": true,
+          "Practical test": true,
+          ...change,
+        },
+        p_note: note,
+      });
+    await refuses(lesson({ Coaching: null }), /all eight parts/);
+    await refuses(lesson({ Coaching: 9 }), /all eight parts/);
+    await refuses(lesson({ "Finding mistakes": false }), /both written exercises/);
+    await refuses(lesson({ "Practical test": "yes" }), /both written exercises/);
+    await refuses(lesson({ "Data protection": 2, Accuracy: 4 }), /at least 3/);
+    await refuses(lesson({ Coaching: 1, Accuracy: 4, Demonstration: 4 }), /score of 1/);
+    await refuses(lesson({ Coaching: 2 }), /average of at least 3/);
+    await refuses(lesson({ Coaching: 2 }, "retry", ""), /what to work on/);
+    await lesson({ Coaching: 2 }, "retry", "Ask one question at a time.");
+    assert.equal(
+      sql(`select status||':'||rubric_score from instructor_qualifications where id='${q()}'`),
+      "pending_review:72",
     );
-    await w.founder.rpc("admin_review_qualification", {
-      p_qualification: q(),
-      p_action: "qualify",
-      p_scores: { clarity: 4, safety: 3 },
-      p_note: "Good",
-    });
+    await refuses(lesson(), /last 7 days/);
+    sql(
+      `update teaching_evaluations set created_at=now()-interval '8 days' where instructor_id='${s.id}'`,
+    );
+    await lesson();
     assert.ok(
       (await w.ann.rpc("module_instructors", { p_module: w.module })).some(
         (i) => i.user_id === s.id,

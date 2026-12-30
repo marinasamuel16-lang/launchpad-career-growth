@@ -247,10 +247,10 @@ function Take({ a, booking, onClose }: { a: Assessment; booking?: string; onClos
                 {a.kind === "qualification" && (
                   <p className="mt-1 text-sm">
                     {result.passed
-                      ? "You passed the test. LaunchPad will now arrange your scored practice lesson."
+                      ? "You passed the test. LaunchPad will now arrange your two written exercises and a scored practice lesson."
                       : result.missed_required
-                        ? "You missed a data-protection question that every instructor must get right. Review the material and try again."
-                        : "Review the material and try again. You have three attempts a day."}
+                        ? "You missed a data-protection question that every instructor must get right. Review the material. You can try again in 7 days."
+                        : "Review the material. You can try again in 7 days."}
                   </p>
                 )}
               </div>

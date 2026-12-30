@@ -18,6 +18,11 @@ const RUBRIC = [
   "Critical review",
   "Time and close",
 ];
+// The two written exercises in each module's qualification assessment. Marked by hand with the administrator key.
+const EXERCISES = [
+  ["Finding mistakes", "Exercise: finding mistakes"],
+  ["Practical test", "Exercise: practical test, 18 of 20"],
+] as const;
 type App = {
   id: string;
   user_id: string;
@@ -220,20 +225,36 @@ function Instructors() {
       {open?.kind === "score" && (
         <FormModal
           title={`Score ${open.q.person?.full_name}'s practice lesson`}
-          note="Use the teaching-quality rubric in the module materials. An average of 3 qualifies. A 1 for data protection never does."
-          button="Qualify instructor"
-          done="Instructor qualified."
+          note="Use the teaching-quality rubric in the module materials. To qualify: both written exercises passed, an average of 3, no 1s, and at least 3 for data protection."
+          button="Save result"
+          done="Result saved."
           onClose={() => setOpen(null)}
           run={(f) =>
             rpc("admin_review_qualification", {
               p_qualification: open.q.id,
-              p_action: "qualify",
-              p_scores: Object.fromEntries(RUBRIC.map((r) => [r, Number(f[r])])),
+              p_action: f.decision,
+              p_scores: {
+                ...Object.fromEntries(RUBRIC.map((r) => [r, Number(f[r])])),
+                ...Object.fromEntries(EXERCISES.map(([k]) => [k, f[k] === "yes"])),
+              },
               p_note: f.note,
             })
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
+            {EXERCISES.map(([k, label]) => (
+              <Field key={k} label={label}>
+                {(p) => (
+                  <Select {...p} name={k} required defaultValue="">
+                    <option value="" disabled>
+                      Choose
+                    </option>
+                    <option value="yes">Passed</option>
+                    <option value="no">Not passed</option>
+                  </Select>
+                )}
+              </Field>
+            ))}
             {RUBRIC.map((r) => (
               <Field key={r} label={r}>
                 {(p) => (
@@ -250,6 +271,17 @@ function Instructors() {
               </Field>
             ))}
           </div>
+          <Field label="Decision" hint="After a “not yet”, they can try again in 7 days.">
+            {(p) => (
+              <Select {...p} name="decision" required defaultValue="">
+                <option value="" disabled>
+                  Choose
+                </option>
+                <option value="qualify">Qualified to teach</option>
+                <option value="retry">Not yet</option>
+              </Select>
+            )}
+          </Field>
           <Field label="Feedback the instructor will see">
             {(p) => <Textarea {...p} name="note" rows={3} maxLength={1000} />}
           </Field>
