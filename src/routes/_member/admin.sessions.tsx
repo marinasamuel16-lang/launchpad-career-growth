@@ -3,6 +3,7 @@ import { useState } from "react";
 import { db } from "@/integrations/supabase/client";
 import { BOOKING, rpc, useRows, useSettings, type Booking } from "@/lib/api";
 import { label, minutes, when } from "@/lib/format";
+import { SessionStatus } from "@/components/sessions";
 import { FormModal } from "@/components/forms";
 import { Empty, Field, Load, Page, Select, Status, Table, Tabs } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ function Sessions() {
                   <td>{b.instructor?.full_name}</td>
                   <td>{b.credits}</td>
                   <td>
-                    <Status s={b.status} />
+                    <SessionStatus b={b} />
                   </td>
                   <td className="text-right">
                     {!["requested", "declined", "expired"].includes(b.status) &&

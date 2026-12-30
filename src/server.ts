@@ -18,20 +18,27 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-/**
- * Baseline security response headers.
- *
- * Campus security reviews run a scored external scan before anyone reads a
- * questionnaire, and a missing HSTS header is a routine finding on one.
- *
- * TODO before launch: add a CSP in Report-Only mode, read the reports, then enforce it.
- */
+const DATABASE = String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "");
+/** The page may only load its own code and talk to its own database and the leaked-password check. */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'", // the framework starts the page from small inline scripts
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  `connect-src 'self' ${DATABASE} https://api.pwnedpasswords.com`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 const SECURITY_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": CSP,
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(self)",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 

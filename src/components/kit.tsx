@@ -283,7 +283,7 @@ export function Table({
 }) {
   return (
     <div
-      className="overflow-x-auto rounded-xl border bg-card"
+      className="relative overflow-x-auto rounded-xl border bg-card"
       tabIndex={0}
       role="region"
       aria-label={caption}

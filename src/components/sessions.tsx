@@ -18,6 +18,16 @@ export const isOpen = (b: Booking) => ["requested", "confirmed", "delivered"].in
 export const upcoming = (bs: Booking[]) =>
   bs.filter(isOpen).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
+export const SessionStatus = ({ b, me }: { b: Booking; me?: string }) => (
+  <Status s={b.status}>
+    {b.status === "requested"
+      ? b.instructor_id === me
+        ? "Needs your answer"
+        : "Waiting for instructor"
+      : undefined}
+  </Status>
+);
+
 export function SessionList({ items, me }: { items: Booking[]; me: string }) {
   return (
     <ul className="divide-y rounded-xl border bg-card">
@@ -39,7 +49,7 @@ export function SessionList({ items, me }: { items: Booking[]; me: string }) {
               </span>
               <span className="flex items-center gap-4">
                 <span className="tnum text-sm">{when(b.starts_at)}</span>
-                <Status s={b.status} />
+                <SessionStatus b={b} me={me} />
               </span>
             </Link>
           </li>

@@ -1,0 +1,386 @@
+// Whole journeys in a real browser against the demonstration data.
+//   SITE_URL=http://127.0.0.1:4173 CHROME=/usr/bin/google-chrome node --test tests/browser.test.mjs
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { sql } from "./helpers.mjs";
+
+const SITE = process.env.SITE_URL ?? "http://127.0.0.1:4173";
+const PASSWORD = "Fictional-walkthrough-2027";
+let browser;
+const errors = [];
+const people = {};
+async function page(opts = {}) {
+  const cx = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    timezoneId: "America/New_York",
+    locale: "en-US",
+    acceptDownloads: true,
+    permissions: ["clipboard-read", "clipboard-write"],
+    ...opts,
+  });
+  const p = await cx.newPage();
+  p.setDefaultTimeout(8000);
+  p.on("pageerror", (e) => errors.push(`${p.url().slice(0, 80)} ${e.message.slice(0, 90)}`));
+  return p;
+}
+async function as(who) {
+  if (people[who]) return people[who];
+  const p = await page();
+  await p.goto(`${SITE}/auth`, { waitUntil: "networkidle" });
+  await p.getByLabel("Email").fill(`${who}@demo.launchpad.example`);
+  await p.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await p.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
+  await p.waitForURL(/\/app/);
+  return (people[who] = p);
+}
+const go = (p, path) => p.goto(SITE + path, { waitUntil: "networkidle" });
+const press = (p, name, scope = p) =>
+  scope
+    .getByRole("button", { name, exact: typeof name === "string" })
+    .first()
+    .click();
+const said = (p, text) =>
+  p.locator("[data-sonner-toast]").filter({ hasText: text }).first().waitFor();
+const dialog = (p) => p.getByRole("dialog");
+const balance = () => sql("select available||'/'||reserved||'/'||redeemed from credit_accounts");
+let session;
+
+before(async () => {
+  sql("select app.reset_demo()");
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
+    args: ["--no-sandbox", "--no-proxy-server"],
+  });
+});
+after(() => browser?.close());
+
+test("demonstration is labelled, opens by role, and keeps real people out", async () => {
+  const p = await page();
+  await go(p, "/");
+  await p.getByText("Nothing here is real").waitFor();
+  await p.getByLabel("Your name").fill("Dana Reed");
+  await p.getByLabel("Work email").fill("dana@example.test");
+  await p.getByLabel("Company").fill("Example Co");
+  await press(p, "Send request");
+  await p.getByText("This is the demonstration site, so nothing was sent.").first().waitFor();
+  await go(p, "/demo");
+  await press(p, /Priya Raman/);
+  await p.waitForURL(/\/app\/company/);
+  await p.getByRole("heading", { name: "Northwind Devices" }).waitFor();
+  assert.equal(sql("select count(*) from demo_requests where email='dana@example.test'"), "0");
+});
+test("wrong password is explained and private pages ask for sign-in", async () => {
+  const p = await page();
+  await go(p, "/admin");
+  await p.waitForURL(/\/auth/);
+  await p.getByLabel("Email").fill("daniel@demo.launchpad.example");
+  await p.getByLabel("Password", { exact: true }).fill("not-the-password");
+  await p.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
+  await p.getByText("don't match an account").waitFor();
+  const d = await as("daniel");
+  await go(d, "/admin");
+  await d.waitForURL(/\/app$/);
+});
+test("a professional books, and the credits are held", async () => {
+  const p = await as("daniel");
+  const start = balance();
+  await go(p, "/app/catalog");
+  await p.getByRole("link", { name: /See details and book.*AI/ }).click();
+  await p.getByRole("radio", { name: /Maya Chen/ }).check();
+  await p.getByLabel("Software you will practice in").selectOption("Microsoft Copilot");
+  await p
+    .getByLabel("What do you want to be able to do")
+    .fill("Write clear prompts for weekly updates.");
+  const send = p.getByRole("button", { name: "Request session" });
+  assert.ok(await send.isDisabled());
+  await p.getByRole("group", { name: "Day" }).getByRole("button").nth(4).click();
+  await p
+    .getByRole("group", { name: /Times on/ })
+    .getByRole("button")
+    .first()
+    .click();
+  await p.getByLabel(/I will follow these rules/).check();
+  await send.click();
+  await p.waitForURL(/\/app\/sessions\/[0-9a-f-]{36}/);
+  session = p.url().split("/").pop();
+  await p.getByText("Waiting for your instructor").waitFor();
+  const [a, r] = start.split("/").map(Number);
+  assert.deepEqual(balance().split("/").map(Number).slice(0, 2), [a - 2, r + 2]);
+});
+test("the instructor accepts, both agree on a new time", async () => {
+  const m = await as("maya"),
+    d = await as("daniel");
+  await go(m, `/app/sessions/${session}`);
+  await press(m, "Accept");
+  await dialog(m).getByLabel("Video meeting link").fill("https://meet.example.com/browser-test");
+  await dialog(m)
+    .getByLabel(/I will follow these rules/)
+    .check();
+  await press(m, "Accept session", dialog(m));
+  await m.getByRole("button", { name: "Propose a new time" }).waitFor();
+  await go(d, `/app/sessions/${session}`);
+  assert.equal(
+    await d.getByRole("link", { name: "Open the meeting" }).getAttribute("href"),
+    "https://meet.example.com/browser-test",
+  );
+  await press(d, "Propose a new time");
+  await dialog(d).getByRole("group", { name: "Day" }).getByRole("button").nth(5).click();
+  await dialog(d)
+    .getByRole("group", { name: /Times on/ })
+    .getByRole("button")
+    .nth(1)
+    .click();
+  await press(d, "Propose time", dialog(d));
+  await d.getByText("You proposed a new time").waitFor();
+  const before = sql(`select starts_at from bookings where id='${session}'`);
+  await go(m, `/app/sessions/${session}`);
+  await press(m, "Accept new time");
+  await m.getByRole("button", { name: "Propose a new time" }).waitFor();
+  assert.notEqual(sql(`select starts_at from bookings where id='${session}'`), before);
+});
+test("learning: pre-check, completion, materials, knowledge check and review", async () => {
+  const m = await as("maya"),
+    d = await as("daniel");
+  await go(d, `/app/sessions/${session}`);
+  await press(d, /Start.*Pre-session/);
+  await dialog(d).locator("fieldset").first().waitFor();
+  for (const f of await dialog(d).locator("fieldset").all())
+    await f.getByRole("radio").first().check();
+  await dialog(d).locator("button[type=submit]").click();
+  await dialog(d)
+    .getByText(/of 8 correct/)
+    .waitFor();
+  sql(
+    `update bookings set starts_at=now()-interval '70 minutes', ends_at=now()-interval '10 minutes' where id='${session}'`,
+  );
+  await go(m, `/app/sessions/${session}`);
+  await press(m, "We completed the session");
+  await m.getByText("Awaiting review", { exact: true }).first().waitFor();
+  await go(d, `/app/sessions/${session}`);
+  await d
+    .getByText(/service desk report/)
+    .first()
+    .waitFor();
+  await d.getByRole("button", { name: /^Read.*Hands-on/ }).click();
+  await dialog(d).locator(".prose-lp h1, .prose-lp h2").first().waitFor();
+  await d.keyboard.press("Escape");
+  const [file] = await Promise.all([
+    d.waitForEvent("download"),
+    d.getByRole("button", { name: /^Download.*presentation/i }).click(),
+  ]);
+  assert.match(file.suggestedFilename(), /\.pdf$/);
+  await press(d, /Start.*Post-session/);
+  await dialog(d).locator("fieldset").first().waitFor();
+  for (const f of await dialog(d).locator("fieldset").all())
+    await f.getByRole("radio").nth(1).check();
+  await dialog(d).locator("button[type=submit]").click();
+  await dialog(d)
+    .getByText(/of 10 correct/)
+    .waitFor();
+  await d.keyboard.press("Escape");
+  await press(d, "Leave a review");
+  for (const [name, n] of [
+    ["rating", 4],
+    ["before", 1],
+    ["after", 3],
+  ])
+    await dialog(d)
+      .locator("label")
+      .filter({ has: d.locator(`input[name=${name}]`) })
+      .nth(n)
+      .click();
+  await dialog(d)
+    .getByLabel(/What went well/)
+    .fill("Practical and patient.");
+  await press(d, "Send review", dialog(d));
+  await d.getByText("Completed", { exact: true }).first().waitFor();
+  assert.equal(sql(`select status from bookings where id='${session}'`), "completed");
+  await go(m, `/app/sessions/${session}`);
+  await m.getByText("Practical and patient.").waitFor();
+});
+test("company administrator orders credits, founder invoices and adds them", async () => {
+  const p = await as("priya"),
+    f = await as("founder");
+  await go(p, "/app/company");
+  await press(p, "Credits");
+  await press(p, /Request.*Growth/);
+  await press(p, "Send request", dialog(p));
+  await said(p, "Request sent");
+  await go(f, "/admin/credits");
+  const row = f.getByRole("row").filter({ hasText: "Growth" });
+  await press(f, "Invoice", row);
+  await dialog(f).getByLabel("Invoice number").fill("BROWSER-1");
+  await press(f, "Save invoice", dialog(f));
+  const start = Number(balance().split("/")[0]);
+  await press(f, "Add credits", row);
+  await row.getByRole("button", { name: "Add credits" }).waitFor({ state: "detached" });
+  await press(f, "Mark paid", row);
+  await row.getByText("Paid", { exact: true }).waitFor();
+  assert.equal(Number(balance().split("/")[0]), start + 80);
+});
+test("invitations, reports and company privacy", async () => {
+  const p = await as("priya");
+  await go(p, "/app/company");
+  await press(p, "People");
+  await press(p, "Invite someone");
+  await dialog(p).getByLabel("Work email").fill("casey@northwind.example");
+  await press(p, "Create and copy link", dialog(p));
+  await p.getByText("casey@northwind.example", { exact: true }).first().waitFor();
+  const link = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(link, /\/join\/[0-9a-f]{48}$/);
+  const guest = await page();
+  await guest.goto(link, { waitUntil: "networkidle" });
+  await guest.getByRole("heading", { name: /Join Northwind Devices/ }).waitFor();
+  await press(p, "Reports");
+  await p.getByText("Satisfaction").waitFor();
+  const [csv] = await Promise.all([p.waitForEvent("download"), press(p, "Download CSV")]);
+  assert.match(csv.suggestedFilename(), /\.csv$/);
+  assert.equal(await p.getByText("Practical and patient.").count(), 0);
+});
+test("career conversations: search, request, accept", async () => {
+  const s = await as("sofia"),
+    e = await as("elena");
+  await go(s, "/app/mentoring");
+  await s.getByLabel("Job function").selectOption("Quality");
+  await s.getByRole("heading", { name: "Elena Vasquez" }).waitFor();
+  assert.equal(await s.getByRole("heading", { name: "Daniel Osei" }).count(), 0);
+  await press(s, /Ask for a conversation/);
+  const box = dialog(s);
+  await box.getByLabel("What would you like to talk about?").fill("Starting out in quality");
+  await box
+    .getByRole("group", { name: /Times on/ })
+    .getByRole("button")
+    .first()
+    .click();
+  await box.getByLabel(/I will follow these rules/).check();
+  await press(s, "Send request", box);
+  await said(s, "Request sent");
+  await go(e, "/app/mentoring");
+  await press(e, "Accept");
+  await dialog(e).getByLabel("Video meeting link").fill("https://meet.example.com/talk");
+  await press(e, "Accept", dialog(e));
+  await said(e, "Accepted");
+  await press(e, "Stop offering");
+  await e.getByText("You are not listed as a mentor").waitFor();
+  await go(s, "/app/mentoring");
+  assert.equal(await s.getByRole("heading", { name: "Elena Vasquez" }).count(), 0);
+});
+test("custom request: submit, match, book", async () => {
+  const d = await as("elena"),
+    f = await as("founder");
+  await go(d, "/app/requests");
+  await press(d, "New request");
+  const box = dialog(d);
+  await box.getByLabel("What skill would you like to learn?").fill("Trend charts in Excel");
+  await box.getByLabel(/What software is approved/).fill("Excel for Microsoft 365 (Windows)");
+  await box.getByLabel(/repetitive process/).fill("I redraw the same monthly chart by hand.");
+  await box.getByLabel(/do independently/).fill("Build a chart that updates itself.");
+  await box.getByLabel(/no confidential information/).check();
+  await press(d, "Send request", box);
+  await said(d, "Request sent");
+  await go(f, "/admin/requests");
+  const card = f.getByRole("listitem").filter({ hasText: "Trend charts in Excel" });
+  await press(f, "Approve and match", card);
+  await dialog(f).getByLabel("Instructor").selectOption({ index: 1 });
+  await press(f, "Approve", dialog(f));
+  await said(f, "Saved");
+  await go(d, "/app/requests");
+  await press(d, "Book for 2 credits");
+  await d
+    .getByRole("group", { name: /Times on/ })
+    .getByRole("button")
+    .first()
+    .click();
+  await d.getByLabel(/I will follow these rules/).check();
+  await press(d, "Request session");
+  await d.waitForURL(/\/app\/sessions\//);
+  await press(d, "Cancel session");
+  await dialog(d).getByText("All held credits go back").waitFor();
+  await press(d, "Cancel session", dialog(d));
+  await d.getByText("Cancelled", { exact: true }).first().waitFor();
+});
+test("founder: score a lesson, settle a dispute, approve and record pay, change a rate", async () => {
+  const f = await as("founder");
+  await go(f, "/admin/instructors");
+  await press(f, "Qualifications");
+  await press(f, "Score lesson");
+  for (const s of await dialog(f).locator("select").all()) await s.selectOption("3");
+  await press(f, "Qualify instructor", dialog(f));
+  await said(f, "Instructor qualified");
+  await go(f, "/admin/sessions");
+  await press(f, "Resolve");
+  await dialog(f).getByLabel("Outcome").selectOption("incomplete");
+  await dialog(f)
+    .getByLabel(/Note, seen by both/)
+    .fill("The call dropped, so no credits are used.");
+  await press(f, "Save decision", dialog(f));
+  await f.getByText("No sessions need a decision").waitFor();
+  await go(f, "/admin/pay");
+  await f.getByRole("checkbox").first().check();
+  await press(f, "Approve");
+  await press(f, "Approve", dialog(f));
+  await said(f, "Saved");
+  await press(f, "Approved");
+  await f.getByRole("checkbox").first().check();
+  await press(f, "Record payment");
+  await dialog(f).getByLabel("Payment reference").fill("BANK-1");
+  await press(f, "Record payment", dialog(f));
+  await said(f, "Saved");
+  assert.equal(
+    sql(
+      "select count(*) from compensation_entries where payment_reference='BANK-1' and status='paid'",
+    ),
+    "1",
+  );
+  await go(f, "/admin/settings");
+  await f.getByLabel("Teaching pay per hour ($)").fill("22.5");
+  await press(f, "Save");
+  await said(f, "Settings saved");
+  assert.equal(sql("select instructor_rate_cents from platform_settings"), "2250");
+  sql("update platform_settings set instructor_rate_cents=2000");
+});
+test("stop and report a data disclosure", async () => {
+  const id = sql(
+    "select id from bookings where status='confirmed' and learner_id=(select id from profiles where full_name='Marcus Hill')",
+  );
+  sql(
+    `update bookings set starts_at=now()-interval '20 minutes', ends_at=now()+interval '40 minutes' where id='${id}'`,
+  );
+  const a = await as("andre");
+  await go(a, `/app/sessions/${id}`);
+  await press(a, "Stop and report");
+  await dialog(a).getByLabel("Describe it briefly").fill("A real customer name was mentioned.");
+  await press(a, "Stop and report", dialog(a));
+  await a.getByText("LaunchPad is reviewing this session").waitFor();
+  const f = await as("founder");
+  await go(f, "/admin/incidents");
+  await f.getByText("A real customer name was mentioned.").waitFor();
+});
+test("registration and onboarding for a student, on a phone", async () => {
+  sql("update platform_settings set environment='production'");
+  try {
+    const p = await page({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+    await go(p, "/auth?mode=signup&as=eic");
+    await p.getByLabel(/name/i).first().fill("Riley Park");
+    await p.getByLabel("Email").fill(`riley${Date.now()}@demo.launchpad.example`);
+    await p.getByLabel("Password", { exact: true }).fill("Browser-check-58213");
+    await p.locator("form").getByRole("checkbox").check();
+    await p.locator("form button[type=submit]").click();
+    await p.getByRole("heading", { name: "Set up your profile" }).waitFor();
+    await p.getByLabel("University").fill("Example College");
+    await press(p, "Save and continue");
+    await p.getByRole("heading", { name: "Hello, Riley" }).waitFor();
+    await p.getByRole("button", { name: "Open menu" }).click();
+    await p.getByRole("link", { name: "Teaching", exact: true }).click();
+    await p.getByRole("heading", { name: "Apply to teach" }).waitFor();
+    await p.getByRole("checkbox").first().check();
+    await p.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
+    await p.getByLabel(/What have you done/).fill("I have tutored other students for a year.");
+    await press(p, "Send application");
+    await p.getByText("Your application is being reviewed").waitFor();
+  } finally {
+    sql("update platform_settings set environment='demo'");
+  }
+});
+test("no page raised a script error", () => assert.deepEqual(errors, []));

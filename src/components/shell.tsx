@@ -10,17 +10,24 @@ import { Button } from "@/components/ui/button";
 
 export const Logo = ({ light }: { light?: boolean }) => (
   <span className="flex items-center gap-2.5">
+    {/* The original artwork has wide margins, so the frame shows its center at a readable size. */}
     <span
-      className={cn(
-        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg",
-        light && "bg-white",
-      )}
+      className={cn("relative size-9 shrink-0 overflow-hidden rounded-lg", light && "bg-white")}
     >
-      <img src={logo} alt="" width={64} height={64} className="size-16 max-w-none" />
+      <img
+        src={logo}
+        alt=""
+        width={64}
+        height={64}
+        className={cn(
+          "absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2",
+          light ? "size-14" : "size-16",
+        )}
+      />
     </span>
     <span
       className={cn(
-        "text-[1.05rem] font-semibold tracking-tight",
+        "whitespace-nowrap text-[1.05rem] font-semibold tracking-tight",
         light ? "text-white" : "text-foreground",
       )}
     >

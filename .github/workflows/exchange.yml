@@ -1,0 +1,86 @@
+name: Exchange
+
+# Checks every change. Publishes to a separate preview address, never to launchpadeic.app by itself.
+#   Preview:    every push to launchpad-exchange -> Worker "launchpad-exchange-preview" (demonstration database)
+#   Production: started by hand on main -> Worker "launchpad-exchange". Attaching the domain is a separate, manual step.
+# Secret:     CLOUDFLARE_API_TOKEN
+# Variables:  PREVIEW_SUPABASE_URL, PREVIEW_SUPABASE_KEY, PROD_SUPABASE_URL, PROD_SUPABASE_KEY (publishable keys only)
+
+on:
+  push:
+    branches: [launchpad-exchange, main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to publish
+        type: choice
+        options: [preview, production]
+        default: preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exchange-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.1
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+      - run: bunx eslint src tests scripts --quiet
+      - run: bun run build
+        env:
+          VITE_SUPABASE_URL: https://placeholder.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/launchpad-exchange' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ inputs.target || 'preview' }}
+      TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      VITE_SUPABASE_URL: ${{ inputs.target == 'production' && vars.PROD_SUPABASE_URL || vars.PREVIEW_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.target == 'production' && vars.PROD_SUPABASE_KEY || vars.PREVIEW_SUPABASE_KEY }}
+      VITE_NOINDEX: ${{ inputs.target != 'production' }}
+      VITE_GOOGLE_SIGNIN: ${{ vars.GOOGLE_SIGNIN || 'false' }}
+    steps:
+      - name: Ready to publish?
+        id: ready
+        run: |
+          if [ "$TARGET" = production ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Production is published from main only."; exit 1
+          fi
+          if [ -z "$TOKEN" ] || [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::notice title=Not published::The Cloudflare token or the $TARGET database values are not set yet."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          case "$VITE_SUPABASE_URL" in *yvebvsgixedduxicjisv*) echo "::error::That is the Career Hub database."; exit 1;; esac
+          clean=$(printf '%s' "$TOKEN" | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"Bearer\s+([A-Za-z0-9_.\-]+)", s); print(m.group(1) if m else re.sub(r"\s", "", s).strip("\"\x27"))')
+          echo "::add-mask::$clean"
+          echo "CLOUDFLARE_API_TOKEN=$clean" >> "$GITHUB_ENV"
+          echo "go=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go == 'true'
+      - uses: oven-sh/setup-bun@v2
+        if: steps.ready.outputs.go == 'true'
+        with:
+          bun-version: 1.3.1
+      - name: Build and publish
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          name=launchpad-exchange; [ "$TARGET" = production ] || name=launchpad-exchange-preview
+          npx --yes wrangler@4.149.0 deploy --config .output/server/wrangler.json --name "$name" | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
+          echo "::notice title=$TARGET::$url"

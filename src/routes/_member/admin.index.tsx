@@ -160,7 +160,7 @@ const Lines = ({ rows, total }: { rows: [string, string][]; total?: [string, str
         className={"flex justify-between gap-4 py-2.5 " + (total?.[0] === k ? "font-semibold" : "")}
       >
         <dt>{k}</dt>
-        <dd>{v}</dd>
+        <dd className="whitespace-nowrap">{v}</dd>
       </div>
     ))}
   </dl>

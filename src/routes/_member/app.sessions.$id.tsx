@@ -27,6 +27,7 @@ import {
   Status,
 } from "@/components/kit";
 import { AssessmentRow, Materials, useAttempts, type Assessment } from "@/components/curriculum";
+import { SessionStatus } from "@/components/sessions";
 import { SlotPicker } from "@/components/slots";
 import { FormBox, PrepDialog } from "@/components/forms";
 import { Button } from "@/components/ui/button";
@@ -121,7 +122,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
     <Page
       title={b.title}
       intro={`${learning ? "Taught by" : "Learner:"} ${other?.full_name ?? "a member"}`}
-      action={<Status s={b.status} />}
+      action={<SessionStatus b={b} me={me.id} />}
     >
       {b.status === "requested" && teaching && (
         <Callout
@@ -488,7 +489,7 @@ const Scale = ({
       {[1, 2, 3, 4, 5].map((n) => (
         <label
           key={n}
-          className="grid size-11 cursor-pointer place-items-center rounded-md border font-medium has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+          className="relative grid size-11 cursor-pointer place-items-center rounded-md border font-medium has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
         >
           <input type="radio" name={name} value={n} required className="sr-only" />
           {n}

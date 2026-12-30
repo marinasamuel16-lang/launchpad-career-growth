@@ -809,3 +809,21 @@ describe("founder tools", () => {
     assert.equal(sql("select count(*) from demo_requests where email='dana@example.test'"), "1");
   });
 });
+
+test("the demonstration database turns real people and inquiries away", async () => {
+  sql("update platform_settings set environment='demo'");
+  try {
+    await assert.rejects(person("Realperson", "eic"));
+    const r = await anon().rpc("submit_demo_request", {
+      p_name: "Dana Reed",
+      p_email: "dana@example.test",
+      p_company: "Example Co",
+      p_role: "",
+      p_size: "",
+      p_message: "",
+    });
+    assert.match(r.error.message, /nothing was sent/);
+  } finally {
+    sql("update platform_settings set environment='production'");
+  }
+});

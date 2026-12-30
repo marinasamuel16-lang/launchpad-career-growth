@@ -55,7 +55,7 @@ function Profile() {
       </Panel>
       <Panel
         title="Delete your account"
-        note="We remove your profile and free-text notes. Credit and pay records stay, without your name, because the law requires financial records."
+        note="We remove your profile and free-text notes. Credit and pay records stay, without your name, for our financial records."
       >
         <Button variant="outline" onClick={() => setAsk(true)}>
           Request deletion

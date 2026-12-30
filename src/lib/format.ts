@@ -37,7 +37,6 @@ export const list = (s: string) =>
     .slice(0, 20);
 
 const LABELS: Record<string, string> = {
-  requested: "Waiting for instructor",
   confirmed: "Confirmed",
   delivered: "Awaiting review",
   completed: "Completed",

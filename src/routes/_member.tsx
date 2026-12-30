@@ -1,5 +1,11 @@
-import { createFileRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+  createFileRoute,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { rpc, useMe } from "@/lib/api";
 import { useSession } from "@/hooks/use-session";
 import { Shell } from "@/components/shell";
@@ -12,14 +18,17 @@ export const Route = createFileRoute("/_member")({ ssr: false, component: Member
 
 function Member() {
   const session = useSession();
-  const href = useRouterState({ select: (s) => s.location.href });
-  if (session === undefined)
+  const navigate = useNavigate();
+  const [asked] = useState(() => location.pathname + location.search);
+  useEffect(() => {
+    if (session === null) navigate({ to: "/auth", search: { next: asked }, replace: true });
+  }, [session, asked, navigate]);
+  if (!session)
     return (
       <p role="status" className="p-10 text-center text-muted-foreground">
         Loading…
       </p>
     );
-  if (session === null) return <Navigate to="/auth" search={{ next: href }} replace />;
   return <SignedIn key={session.user.id} />;
 }
 function SignedIn() {

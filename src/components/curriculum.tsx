@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
@@ -36,6 +36,12 @@ async function open(m: Material) {
     toast.error((e as Error).message);
   }
 }
+/** Wide tables scroll on their own, so keyboard users need to be able to reach them. */
+const ScrollTable = ({ children }: { children?: ReactNode }) => (
+  <div tabIndex={0} role="region" aria-label="Table" className="overflow-x-auto">
+    <table>{children}</table>
+  </div>
+);
 export function Materials({ version, emptyText }: { version: string; emptyText?: string }) {
   const q = useRows<Material[]>(["materials", version], () =>
     db()
@@ -92,7 +98,7 @@ export function Materials({ version, emptyText }: { version: string; emptyText?:
         <Load q={text}>
           {(t) => (
             <div className="prose-lp min-w-0 text-[0.95rem]">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ table: ScrollTable }}>
                 {t[0]?.body_md ?? "This document is empty."}
               </ReactMarkdown>
             </div>
