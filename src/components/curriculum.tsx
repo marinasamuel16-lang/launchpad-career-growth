@@ -38,7 +38,7 @@ async function open(m: Material) {
 }
 /** Wide tables scroll on their own, so keyboard users need to be able to reach them. */
 const ScrollTable = ({ children }: { children?: ReactNode }) => (
-  <div tabIndex={0} role="region" aria-label="Table" className="overflow-x-auto">
+  <div tabIndex={0} role="region" aria-label="Table" className="relative overflow-x-auto">
     <table>{children}</table>
   </div>
 );
