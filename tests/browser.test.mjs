@@ -96,6 +96,9 @@ test("a professional books, and the credits are held", async () => {
   const start = balance();
   await go(p, "/app/catalog");
   await p.getByRole("link", { name: /See details and book.*AI/ }).click();
+  await p.getByText("How I turn messy notes into an update people read").waitFor();
+  await p.getByText("See Maya's projects").click();
+  await p.getByText("Lab notes to weekly update", { exact: true }).waitFor();
   await p.getByRole("radio", { name: /Maya Chen/ }).check();
   await p.getByLabel("Software you will practice in").selectOption("Microsoft Copilot");
   await p
@@ -309,6 +312,39 @@ test("custom request: submit, match, book", async () => {
   await press(d, "Cancel session", dialog(d));
   await d.getByText("Cancelled", { exact: true }).first().waitFor();
 });
+test("a student applies with projects and a plan, and the founder reviews both", async () => {
+  const n = await as("noah"),
+    f = await as("founder");
+  await go(n, "/app/teach");
+  await n.getByRole("heading", { name: "Apply to teach" }).waitFor();
+  await n.getByLabel("Project 1 name").fill("Food pantry stock list");
+  await n.getByLabel(/What did you do/).fill("I built a list that warns us before we run out.");
+  await n.getByRole("checkbox", { name: /Excel/ }).check();
+  await n.getByLabel("Name your session").fill("Never run out again");
+  await n
+    .getByLabel("How would you teach it?")
+    .fill("I show my stock list, then we build one for a task like yours.");
+  await n.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
+  await n.getByLabel(/What have you done/).fill("I have trained six new volunteers.");
+  await n.getByLabel(/whenever I teach/).check();
+  await press(n, "Send application");
+  await n.getByText("Your application is being reviewed").waitFor();
+  await go(f, "/admin/instructors");
+  const card = f.getByRole("listitem").filter({ hasText: "Food pantry stock list" }).first();
+  await card.getByText("Never run out again").waitFor();
+  const [cv] = await Promise.all([f.waitForEvent("download"), press(f, /Open resume/, card)]);
+  assert.equal(cv.suggestedFilename(), "sample-resume.pdf");
+  await press(f, "Approve", card);
+  await press(f, "Approve", dialog(f));
+  await said(f, "Saved");
+  await go(n, "/app/teach");
+  await n.getByRole("heading", { name: "Your projects" }).waitFor();
+  await n.getByText("Never run out again").first().waitFor();
+  await press(n, "Edit projects and teaching");
+  await n.getByLabel("Name your session").fill("Never run out of anything");
+  await press(n, "Save");
+  await n.getByText("Never run out of anything").first().waitFor();
+});
 test("founder: score a lesson, settle a dispute, approve and record pay, change a rate", async () => {
   const f = await as("founder");
   await go(f, "/admin/instructors");
@@ -317,13 +353,20 @@ test("founder: score a lesson, settle a dispute, approve and record pay, change 
   for (const s of await dialog(f).locator("select").all()) {
     const name = await s.getAttribute("name");
     await s.selectOption(
-      name === "decision" ? "qualify" : /mistakes|Practical/.test(name) ? "yes" : "3",
+      name === "decision" ? "qualify" : /mistakes|Practical test/.test(name) ? "yes" : "3",
     );
   }
-  await dialog(f).getByLabel("Data protection").selectOption("2");
+  await dialog(f)
+    .getByLabel(/^Data (rules|protection)$/)
+    .selectOption("2");
   await press(f, "Save result", dialog(f));
-  await f.getByText("Data protection needs a score of at least 3").first().waitFor();
-  await dialog(f).getByLabel("Data protection").selectOption("3");
+  await f
+    .getByText(/^Data (rules|protection) needs a score of at least 3/)
+    .first()
+    .waitFor();
+  await dialog(f)
+    .getByLabel(/^Data (rules|protection)$/)
+    .selectOption("3");
   await press(f, "Save result", dialog(f));
   await said(f, "Result saved");
   await go(f, "/admin/sessions");
@@ -394,7 +437,19 @@ test("registration and onboarding for a student, on a phone", liveOnly, async ()
     await p.getByRole("button", { name: "Open menu" }).click();
     await p.getByRole("link", { name: "Teaching", exact: true }).click();
     await p.getByRole("heading", { name: "Apply to teach" }).waitFor();
-    await p.getByRole("checkbox").first().check();
+    await p.getByLabel("Your resume").setInputFiles({
+      name: "riley.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4 fictional"),
+    });
+    await p.getByLabel("Project 1 name").fill("Study planner");
+    await p.getByLabel(/What did you do/).fill("I built a planner my classmates now use.");
+    await p.getByRole("checkbox", { name: /Excel/ }).check();
+    await p.getByLabel("Name your session").fill("Plan a week in ten minutes");
+    await p
+      .getByLabel("How would you teach it?")
+      .fill("I show my planner, then we build one for a task like yours.");
+    await p.getByLabel(/whenever I teach/).check();
     await p.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
     await p.getByLabel(/What have you done/).fill("I have tutored other students for a year.");
     await press(p, "Send application");

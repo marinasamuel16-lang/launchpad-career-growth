@@ -62,7 +62,7 @@ export const LEGAL: Record<string, Doc> = {
     sections: [
       [
         "Teaching",
-        "Instructors teach only modules they are qualified for, follow the standard lesson plan and use fictional data.",
+        "Instructors teach only modules they are qualified for, cover each module's learning objectives in their own way and use fictional data.",
       ],
       [
         "Pay",

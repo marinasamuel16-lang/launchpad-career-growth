@@ -153,8 +153,8 @@ function Landing() {
               "Buy one balance for the whole team, decide who can use it, and see every credit bought, held and spent.",
             ],
             [
-              "A standard curriculum",
-              "Every session follows a versioned lesson plan with a check before and after. Instructors qualify on each module before they teach it.",
+              "Clear learning objectives",
+              "Every module says what your people will be able to do, with a check before and after. Each instructor gets them there through their own projects and way of working.",
             ],
             [
               "Your approved software",
@@ -174,11 +174,11 @@ function Landing() {
             ["Your company buys credits", "One credit is 30 minutes. A standard hour uses two."],
             [
               "An employee books",
-              "They pick a module, a qualified instructor and a time that suits them.",
+              "They pick a module, an instructor whose work fits theirs and a time that suits them.",
             ],
             [
               "They learn by doing",
-              "The instructor demonstrates with fictional data. The employee practices in their own approved environment.",
+              "The instructor shows how they work, then helps the employee do it for a similar, fictional case in their own approved environment.",
             ],
             [
               "The network opens",
@@ -297,8 +297,8 @@ function Landing() {
               `${settings ? `Instructors earn ${money(settings.instructor_rate_cents, true)} for each hour taught.` : "Instructors are paid for each hour taught."} Required preparation is logged and approved separately.`,
             ],
             [
-              "Ready-made lessons",
-              "You get the lesson plan, script, practice files and troubleshooting notes. You qualify on a module before teaching it.",
+              "Your way of teaching",
+              "A module gives you the learning objectives. You bring your projects and your method, with a prep kit and practice files to draw on. You pass a test and a practice lesson before you teach a module.",
             ],
             [
               "A professional network",
@@ -325,7 +325,7 @@ function Landing() {
           {[
             [
               "Who are the instructors?",
-              "University students and early-career professionals. LaunchPad reviews each application, and instructors must pass a test and a scored practice lesson for every module they teach.",
+              "University students and early-career professionals. LaunchPad reviews each person's resume and projects. Instructors must then pass a test and a scored practice lesson for every module they teach.",
             ],
             [
               "Which AI tools do you cover?",

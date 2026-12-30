@@ -1,6 +1,16 @@
 import test, { before, describe } from "node:test";
 import assert from "node:assert/strict";
-import { world, person, refuses, hours, balance, past, sql, anon } from "./helpers.mjs";
+import {
+  application,
+  world,
+  person,
+  refuses,
+  hours,
+  balance,
+  past,
+  sql,
+  anon,
+} from "./helpers.mjs";
 
 let w;
 before(async () => {
@@ -518,11 +528,44 @@ describe("instructors, curriculum and assessments", () => {
       /not open/,
     );
     assert.equal((await s.c.from("module_materials").select("*")).data.length, 0);
-    await s.rpc("apply_to_teach", {
-      p_motivation: "I would like to teach others.",
-      p_experience: "I led a campus workshop.",
-      p_modules: [],
-    });
+    const apply = (change = {}) =>
+      s.rpc("apply_to_teach", {
+        p_motivation: "I would like to teach others.",
+        p_experience: "I led a campus workshop.",
+        ...application(w.module),
+        ...change,
+      });
+    const [plan] = application(w.module).p_approaches,
+      [project] = application(w.module).p_projects;
+    await refuses(apply({ p_agreed: false }), /data-sharing rules/);
+    await refuses(apply({ p_resume: "" }), /attach your resume/);
+    await refuses(apply({ p_resume: btoa("<script>") }), /as a PDF/);
+    await refuses(apply({ p_resume: "JVBERi" + "A".repeat(4e6) }), /too large/);
+    await refuses(apply({ p_projects: [] }), /one and five projects/);
+    await refuses(apply({ p_approaches: [] }), /at least one module/);
+    await refuses(apply({ p_approaches: [{ ...plan, approach: "Short" }] }), /how you would teach/);
+    await refuses(
+      apply({ p_projects: [{ ...project, link: "javascript:alert(1)" }] }),
+      /start with https/,
+    );
+    assert.equal(sql(`select count(*) from instructor_applications where user_id='${s.id}'`), "0");
+    await apply();
+    await refuses(apply(), /already with us/);
+    await refuses(s.rpc("delete_resume"), /once LaunchPad has decided/);
+    await refuses(s.rpc("save_showcase", { p_projects: [], p_approaches: [] }), /approves/);
+    // An applicant's resume, projects and plan are private to them and LaunchPad.
+    const seen = async (p) => [
+      (await p.c.from("instructor_resumes").select("file_name").eq("user_id", s.id)).data.length,
+      (await p.c.from("instructor_projects").select("title").eq("user_id", s.id)).data.length,
+      (await p.c.from("teaching_approaches").select("title").eq("user_id", s.id)).data.length,
+    ];
+    assert.deepEqual(await seen(s), [1, 2, 1]);
+    assert.deepEqual(await seen(w.founder), [1, 2, 1]);
+    for (const p of [w.ann, w.boss, w.tess]) assert.deepEqual(await seen(p), [0, 0, 0]);
+    assert.ok((await s.c.from("instructor_projects").delete().eq("user_id", s.id)).error);
+    assert.ok(
+      (await s.c.from("instructor_resumes").update({ file_name: "x" }).eq("user_id", s.id)).error,
+    );
     await refuses(
       s.rpc("add_availability", {
         p_purpose: "teaching",
@@ -593,10 +636,10 @@ describe("instructors, curriculum and assessments", () => {
         },
         p_note: note,
       });
-    await refuses(lesson({ Coaching: null }), /all eight parts/);
-    await refuses(lesson({ Coaching: 9 }), /all eight parts/);
-    await refuses(lesson({ "Finding mistakes": false }), /both written exercises/);
-    await refuses(lesson({ "Practical test": "yes" }), /both written exercises/);
+    await refuses(lesson({ Coaching: null }), /every part/);
+    await refuses(lesson({ Coaching: 9 }), /every part/);
+    await refuses(lesson({ "Finding mistakes": false }), /every written exercise/);
+    await refuses(lesson({ "Practical test": "yes" }), /every written exercise/);
     await refuses(lesson({ "Data protection": 2, Accuracy: 4 }), /at least 3/);
     await refuses(lesson({ Coaching: 1, Accuracy: 4, Demonstration: 4 }), /score of 1/);
     await refuses(lesson({ Coaching: 2 }), /average of at least 3/);
@@ -610,12 +653,41 @@ describe("instructors, curriculum and assessments", () => {
     sql(
       `update teaching_evaluations set created_at=now()-interval '8 days' where instructor_id='${s.id}'`,
     );
-    await lesson();
-    assert.ok(
-      (await w.ann.rpc("module_instructors", { p_module: w.module })).some(
-        (i) => i.user_id === s.id,
-      ),
+    // A module version can bring its own standard, with fewer lines and exercises.
+    const version = `(select version_id from instructor_qualifications where id='${q()}')`;
+    const kept = sql(`select lesson_standard from module_versions where id=${version}`);
+    sql(
+      `update module_versions set lesson_standard='{"scores":["Data rules","Their own work"],"exercises":["Finding mistakes"]}' where id=${version}`,
     );
+    await refuses(lesson(), /every part/);
+    await refuses(lesson({ "Data rules": 2, "Their own work": 4 }), /Data rules needs/);
+    sql(`update module_versions set lesson_standard='${kept}' where id=${version}`);
+    await lesson();
+    const card = async () =>
+      (await w.ann.rpc("module_instructors", { p_module: w.module })).find(
+        (i) => i.user_id === s.id,
+      );
+    assert.equal((await card()).session_title, "How I tidy messy notes");
+    assert.equal((await card()).projects.length, 2);
+    // Once they can be booked, their work is visible and their resume still is not.
+    assert.deepEqual(await seen(w.ann), [0, 2, 1]);
+    await s.rpc("save_showcase", {
+      p_projects: [project],
+      p_approaches: [{ ...plan, title: "A better name" }],
+    });
+    assert.equal((await card()).session_title, "A better name");
+    await s.rpc("delete_resume");
+    assert.deepEqual(await seen(w.founder), [0, 1, 1]);
+    const decide = (yes) =>
+      w.founder.rpc("admin_review_application", {
+        p_application: sql(`select id from instructor_applications where user_id='${s.id}'`),
+        p_approve: yes,
+        p_note: "",
+      });
+    await decide(false);
+    assert.equal(await card(), undefined);
+    assert.deepEqual(await seen(w.ann), [0, 0, 0]);
+    await decide(true);
   });
   test("learners see learner material with a session, test material only afterwards, and must take the check", async () => {
     const id = await w.book(w.bob.id ? w.ann : w.ann, hours(54));

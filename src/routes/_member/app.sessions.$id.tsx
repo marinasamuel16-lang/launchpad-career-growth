@@ -441,7 +441,7 @@ function Learning({
       )}
       <section>
         <h2 className="mb-3 text-lg font-semibold">
-          {teaching ? "Lesson materials" : "Take-home materials"}
+          {teaching ? "Prep kit and practice files" : "Take-home materials"}
         </h2>
         <Materials
           version={b.version_id!}

@@ -61,6 +61,23 @@ export const past = (id, h = 2) =>
     `update bookings set starts_at=now()-interval '${h} hours', ends_at=now()-interval '${h - 1} hours' where id='${id}'`,
   );
 
+export const PDF = Buffer.from("%PDF-1.4 a fictional resume").toString("base64");
+export const application = (module) => ({
+  p_projects: [
+    { title: "Lab notes", summary: "I built prompts that tidy lab notes.", link: "" },
+    { title: "Club site", summary: "I made a site for my club.", link: "https://example.com/club" },
+  ],
+  p_approaches: [
+    {
+      module_id: module,
+      title: "How I tidy messy notes",
+      approach: "I show my own prompts, then we build yours together on made-up notes.",
+    },
+  ],
+  p_agreed: true,
+  p_resume_name: "resume.pdf",
+  p_resume: PDF,
+});
 /** A company with credits, two employees, an admin, a qualified instructor and the founder. */
 export async function world() {
   const [founder, boss, ann, bob, tess, sam] = await Promise.all([
@@ -94,7 +111,7 @@ export async function world() {
   await tess.rpc("apply_to_teach", {
     p_motivation: "I enjoy teaching practical tools.",
     p_experience: "I tutored classmates for two years.",
-    p_modules: [module],
+    ...application(module),
   });
   await founder.rpc("admin_review_application", {
     p_application: sql(`select id from instructor_applications where user_id='${tess.id}'`),

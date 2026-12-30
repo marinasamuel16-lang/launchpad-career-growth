@@ -4,6 +4,7 @@ import { db } from "@/integrations/supabase/client";
 import { rpc, useAction, useMe, useRows, useRpc, useSettings } from "@/lib/api";
 import { plural, when } from "@/lib/format";
 import { Busy, Check, DataRules, Empty, Facts, Field, Load, Panel, Select } from "@/components/kit";
+import { Projects, type Project } from "@/components/showcase";
 import { SlotPicker } from "@/components/slots";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +21,9 @@ type Instructor = {
   rating: number | null;
   reviews: number;
   sessions: number;
+  session_title: string | null;
+  approach: string | null;
+  projects: Project[];
 };
 export type Target = {
   title: string;
@@ -108,46 +112,66 @@ export function BookingForm({ target: t }: { target: Target }) {
   return (
     <div className="space-y-6">
       {!t.request && (
-        <Panel title="1. Choose your instructor">
+        <Panel
+          title="1. Choose your instructor"
+          note="Everyone covers the same objectives. Each instructor gets you there with their own work and way of teaching."
+        >
           <Load q={people}>
             {(ps) =>
               ps.length === 0 ? (
                 <Empty title="No instructors are open for this module yet">
-                  New instructors are being qualified. Please check back soon.
+                  New instructors are being reviewed. Please check back soon.
                 </Empty>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                   {ps.map((p) => (
-                    <label
+                    <div
                       key={p.user_id}
                       className={cn(
-                        "flex cursor-pointer gap-3 rounded-lg border p-4 hover:border-primary has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring",
+                        "rounded-lg border hover:border-primary has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring",
                         who === p.user_id && "border-primary bg-accent",
                       )}
                     >
-                      <input
-                        type="radio"
-                        name="instructor"
-                        className="mt-1 size-4 shrink-0 accent-primary"
-                        checked={who === p.user_id}
-                        onChange={() => {
-                          setWho(p.user_id);
-                          setSlot(null);
-                        }}
-                      />
-                      <span className="min-w-0">
-                        <span className="block font-semibold">{p.full_name}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {[p.major, p.university].filter(Boolean).join(", ")}
+                      <label className="flex cursor-pointer gap-3 p-4">
+                        <input
+                          type="radio"
+                          name="instructor"
+                          className="mt-1 size-4 shrink-0 accent-primary"
+                          checked={who === p.user_id}
+                          onChange={() => {
+                            setWho(p.user_id);
+                            setSlot(null);
+                          }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{p.full_name}</span>
+                          <span className="block text-sm text-muted-foreground">
+                            {[p.major, p.university].filter(Boolean).join(", ")}
+                          </span>
+                          {p.session_title && (
+                            <span className="mt-2 block font-medium">{p.session_title}</span>
+                          )}
+                          {(p.approach || p.bio) && (
+                            <span className="mt-1 block text-sm">{p.approach || p.bio}</span>
+                          )}
+                          <span className="tnum mt-2 block text-sm text-muted-foreground">
+                            {p.reviews > 0
+                              ? `Rated ${p.rating} of 5 by ${plural(p.reviews, "learner")}`
+                              : "New on Exchange"}
+                          </span>
                         </span>
-                        {p.bio && <span className="mt-2 block text-sm">{p.bio}</span>}
-                        <span className="tnum mt-2 block text-sm text-muted-foreground">
-                          {p.reviews > 0
-                            ? `Rated ${p.rating} of 5 by ${plural(p.reviews, "learner")}`
-                            : "New on Exchange"}
-                        </span>
-                      </span>
-                    </label>
+                      </label>
+                      {p.projects.length > 0 && (
+                        <details className="border-t px-4 py-3">
+                          <summary className="cursor-pointer text-sm font-medium text-primary">
+                            See {p.full_name.split(" ")[0]}'s projects
+                          </summary>
+                          <div className="mt-3">
+                            <Projects items={p.projects} />
+                          </div>
+                        </details>
+                      )}
+                    </div>
                   ))}
                 </div>
               )
@@ -178,7 +202,7 @@ export function BookingForm({ target: t }: { target: Target }) {
           </Field>
           <Field
             label="What do you want to be able to do afterwards?"
-            hint="Describe the skill, not your company's data. No names, customers or confidential details."
+            hint="Describe a task like yours in general terms, so your instructor can plan around it. No company data, names, customers or confidential details."
             className="sm:col-span-2"
           >
             {(p) => (

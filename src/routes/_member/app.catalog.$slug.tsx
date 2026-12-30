@@ -38,6 +38,10 @@ function Detail() {
                       <li key={o}>{o}</li>
                     ))}
                   </ul>
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    There is no script. Your instructor shows how they work, then helps you do it
+                    for a case like yours.
+                  </p>
                 </div>
                 <dl className="space-y-4 text-sm">
                   <div>
@@ -62,7 +66,7 @@ function Detail() {
                   </div>
                   {v && (
                     <div>
-                      <dt className="text-muted-foreground">Curriculum version</dt>
+                      <dt className="text-muted-foreground">Objectives version</dt>
                       <dd className="font-medium">
                         {v.version}
                         {v.version.startsWith("0") ? ", pilot draft" : ""}

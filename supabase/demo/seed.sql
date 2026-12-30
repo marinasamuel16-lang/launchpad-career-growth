@@ -33,7 +33,9 @@ begin
     ('tom', 'professional', 'Tom Nakamura', 'Program Manager', 'Runs cross-functional product launches.'),
     ('maya', 'eic', 'Maya Chen', 'Biomedical engineering student', 'Peer tutor who likes turning a messy task into a clear set of steps.'),
     ('andre', 'eic', 'Andre Williams', 'Industrial engineering student', 'Built the reporting workbook for his campus logistics club and has taught it to three new teams.'),
-    ('sofia', 'eic', 'Sofia Marino', 'Information systems graduate', 'Former help desk lead. Patient, organized and curious about finance.')
+    ('sofia', 'eic', 'Sofia Marino', 'Information systems graduate', 'Former help desk lead. Patient, organized and curious about finance.'),
+    ('leah', 'eic', 'Leah Brooks', 'Statistics student and lab assistant', 'Keeps three years of lab data tidy and likes explaining how.'),
+    ('noah', 'eic', 'Noah Patel', 'Supply chain student', 'Runs the stock list for a campus food pantry.')
   ) v(k, kind, name, head, bio) loop
     id_of := id_of || jsonb_build_object(r.k, gen_random_uuid());
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -65,7 +67,9 @@ begin
   from (values
     ('maya', 'Example State University', 'Biomedical Engineering', 1, array['Medical devices', 'R&D'], 'Lead a device design team.', array['AI writing tools', 'Prompt templates'], array['Design controls', 'Interviewing']),
     ('andre', 'Example Institute of Technology', 'Industrial Engineering', 2, array['Operations', 'Supply chain'], 'Run operations for a manufacturer.', array['Excel', 'Power Query'], array['Leading a team']),
-    ('sofia', 'Example City College', 'Information Systems', 0, array['Finance', 'Analytics'], 'Become a financial systems analyst.', array['Excel', 'AI writing tools'], array['Corporate finance'])
+    ('sofia', 'Example City College', 'Information Systems', 0, array['Finance', 'Analytics'], 'Become a financial systems analyst.', array['Excel', 'AI writing tools'], array['Corporate finance']),
+    ('leah', 'Example State University', 'Statistics', 1, array['Research', 'Quality'], 'Work in clinical data.', array['Excel', 'Charts'], array['Regulated industries']),
+    ('noah', 'Example City College', 'Supply Chain Management', 1, array['Operations'], 'Plan supply for a hospital network.', array['Excel'], array['Negotiation'])
   ) v(k, uni, major, y, ints, asp, teach, learn) where e.user_id = (id_of ->> v.k)::uuid;
 
   -- ---------- company and credits ----------
@@ -88,6 +92,24 @@ begin
   select (id_of ->> k)::uuid, 'I like helping people who are great at their job get comfortable with a new tool.', 'Two years of peer tutoring, and I use these tools every week in class projects.',
     case k when 'maya' then array[ai] when 'andre' then array[xl] else array[ai, xl] end, 'approved', 'Welcome to the pilot.', (id_of ->> 'founder')::uuid, now() - interval '66 days', now() - interval '70 days'
   from unnest(array['maya', 'andre', 'sofia']) k;
+  insert into exchange.instructor_applications (user_id, motivation, experience, module_ids, created_at) values ((id_of ->> 'leah')::uuid,
+    'I explain my spreadsheets to new lab assistants every term, and I would like to do that for people outside the lab.', 'Three years as a lab assistant, and I run a short Excel evening for my department.', array[xl], now() - interval '1 day');
+  update exchange.instructor_applications set rules_version = '2026-12-draft', rules_agreed_at = created_at;
+  insert into exchange.instructor_resumes (user_id, file_name, content_base64, uploaded_at) select user_id, 'sample-resume.pdf', exchange_app.sample_resume(), created_at from exchange.instructor_applications;
+  insert into exchange.instructor_projects (user_id, title, summary, link, sort) select (id_of ->> k)::uuid, t, w, l, n2 from (values
+    ('maya', 'Lab notes to weekly update', 'I built a set of prompts that turns rough lab notes into a one-page update my supervisor can read in two minutes, with a checklist for catching invented numbers.', 'https://example.com/fictional-lab-update', 1),
+    ('maya', 'Interview practice partner', 'A reusable prompt that plays an interviewer for a device company and gives feedback. Twelve classmates have used it.', '', 2),
+    ('andre', 'Campus logistics report', 'A workbook that combines weekly delivery files from four buildings and refreshes with one button. It replaced an afternoon of copying.', 'https://example.com/fictional-logistics', 1),
+    ('sofia', 'Help desk trend tracker', 'I turned a year of messy ticket exports into a refreshable summary that showed which problems kept coming back.', 'https://example.com/fictional-help-desk', 1),
+    ('sofia', 'Club budget workbook', 'A budget that checks itself against bank exports and flags anything that does not match.', '', 2),
+    ('leah', 'Three years of lab readings', 'I cleaned readings kept by nine different people into one table, wrote down the rules I used, and built the charts our lab now shows visitors.', 'https://example.com/fictional-lab-readings', 1),
+    ('leah', 'Department Excel evening', 'A one-hour evening where people bring a boring task and leave with a faster way to do it. I have run it five times.', '', 2)) v(k, t, w, l, n2);
+  insert into exchange.teaching_approaches (user_id, module_id, title, approach) select (id_of ->> k)::uuid, m, t, w from (values
+    ('maya', ai, 'How I turn messy notes into an update people read', 'I show you the prompts I really use for my lab notes, including one that went wrong. Then you tell me about a similar task in general terms, and we build your version together on made-up notes until you can run it alone.'),
+    ('andre', xl, 'One button instead of an afternoon', 'I open my logistics workbook and break it on purpose so you see how it works. Then we rebuild the same idea for a report like yours, with practice files, and you do the last refresh without me.'),
+    ('sofia', xl, 'Finding the pattern in a messy export', 'I start from an ugly help desk export and think out loud while I clean it. You then clean a practice file shaped like the ones you deal with, and I only step in when you ask.'),
+    ('sofia', ai, 'Asking better questions about long documents', 'I show how I use an AI tool to question a long policy and check every answer against the page. We then try it on a fictional policy that is close to your kind of work.'),
+    ('leah', xl, 'Cleaning data other people typed', 'I show the lab table I inherited and the five fixes I make first. You pick the fixes that match your own work, try them on a practice file, and leave with your own short checklist.')) v(k, m, t, w);
   insert into exchange.instructor_qualifications (user_id, module_id, version_id, status, test_score, rubric_score, verified_by, verified_at) values
     ((id_of ->> 'maya')::uuid, ai, aiv, 'qualified', 100, 91, (id_of ->> 'founder')::uuid, now() - interval '60 days'),
     ((id_of ->> 'andre')::uuid, xl, xlv, 'qualified', 92, 84, (id_of ->> 'founder')::uuid, now() - interval '60 days'),

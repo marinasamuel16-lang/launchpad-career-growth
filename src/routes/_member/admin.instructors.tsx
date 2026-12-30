@@ -1,28 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { db } from "@/integrations/supabase/client";
-import { rpc, useModules, useRows, type Person } from "@/lib/api";
-import { date } from "@/lib/format";
+import { toast } from "sonner";
+import { rows, rpc, useAction, useModules, useRows, useSettings, type Person } from "@/lib/api";
+import { date, downloadFile } from "@/lib/format";
+import { Projects, type Approach, type Project } from "@/components/showcase";
 import { FormModal } from "@/components/forms";
-import { Empty, Field, Load, Page, Panel, Select, Status, Table, Tabs } from "@/components/kit";
+import {
+  Busy,
+  Check,
+  Empty,
+  Field,
+  Load,
+  Modal,
+  Page,
+  Panel,
+  Select,
+  Status,
+  Table,
+  Tabs,
+} from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-// The eight criteria in both modules' teaching-quality rubric, each scored 1 to 4.
-const RUBRIC = [
-  "Data protection",
-  "Accuracy",
-  "Clear explanation",
-  "Demonstration",
-  "Coaching",
-  "Active practice",
-  "Critical review",
-  "Time and close",
-];
-// The two written exercises in each module's qualification assessment. Marked by hand with the administrator key.
-const EXERCISES = [
-  ["Finding mistakes", "Exercise: finding mistakes"],
-  ["Practical test", "Exercise: practical test, 18 of 20"],
-] as const;
 type App = {
   id: string;
   user_id: string;
@@ -40,20 +39,54 @@ type App = {
 };
 type Qual = {
   id: string;
+  user_id: string;
+  module_id: string;
+  review_note: string;
   status: string;
   test_score: number | null;
   rubric_score: number | null;
   updated_at: string;
   person: Person | null;
   modules: { title: string } | null;
+  module_versions: { lesson_standard: { scores: string[]; exercises: string[] } } | null;
 };
 export const Route = createFileRoute("/_member/admin/instructors")({ component: Instructors });
+const standard = (q: Qual) => q.module_versions?.lesson_standard ?? { scores: [], exercises: [] };
+type Resume = { user_id: string; file_name: string };
+async function resume(user: string) {
+  try {
+    const [f] = await rows<{ file_name: string; content_base64: string }[]>(
+      db().from("instructor_resumes").select("file_name,content_base64").eq("user_id", user),
+    );
+    if (!f) throw new Error("This resume was deleted.");
+    downloadFile(
+      f.file_name,
+      "application/pdf",
+      Uint8Array.from(atob(f.content_base64), (c) => c.charCodeAt(0)),
+    );
+  } catch (e) {
+    toast.error((e as Error).message);
+  }
+}
 function Instructors() {
   const [tab, setTab] = useState<"apps" | "quals">("apps");
   const [open, setOpen] = useState<
     { kind: "approve" | "reject"; a: App } | { kind: "score" | "revoke"; q: Qual } | null
   >(null);
   const mods = useModules();
+  const { data: rules } = useSettings();
+  const show = useRows<
+    [(Project & { user_id: string })[], (Approach & { user_id: string })[], Resume[]]
+  >(["admin_showcase"], async () => {
+    const [p, a, r] = await Promise.all([
+      db().from("instructor_projects").select("user_id,title,summary,link").order("sort"),
+      db().from("teaching_approaches").select("user_id,module_id,title,approach"),
+      db().from("instructor_resumes").select("user_id,file_name"),
+    ]);
+    return { data: [p.data, a.data, r.data], error: p.error ?? a.error ?? r.error };
+  });
+  const [projects, approaches, resumes] = show.data ?? [[], [], []];
+  const title = (id: string) => mods.data?.find((m) => m.id === id)?.title ?? "Module";
   const apps = useRows<App[]>(["admin_apps"], () =>
     db()
       .from("instructor_applications")
@@ -66,14 +99,14 @@ function Instructors() {
     db()
       .from("instructor_qualifications")
       .select(
-        "*, person:profiles!instructor_qualifications_user_id_fkey(id,full_name,headline), modules(title)",
+        "*, person:profiles!instructor_qualifications_user_id_fkey(id,full_name,headline), modules(title), module_versions(lesson_standard)",
       )
       .order("updated_at", { ascending: false }),
   );
   return (
     <Page
       title="Instructors"
-      intro="Approve applicants, then score a practice lesson before they can teach a module."
+      intro="Read each resume and look at the projects. Approved students then pass a test and a practice lesson for each module."
     >
       <Tabs
         value={tab}
@@ -104,12 +137,45 @@ function Instructors() {
                       >
                         <dl className="space-y-4 text-sm">
                           <div>
-                            <dt className="text-muted-foreground">Wants to teach</dt>
+                            <dt className="text-muted-foreground">Resume</dt>
                             <dd>
-                              {(mods.data ?? [])
-                                .filter((m) => a.module_ids.includes(m.id))
-                                .map((m) => m.title)
-                                .join(", ") || "Not specified"}
+                              {resumes.some((r) => r.user_id === a.user_id) ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => resume(a.user_id)}
+                                >
+                                  Open resume
+                                  <span className="sr-only"> of {a.person?.full_name}</span>
+                                </Button>
+                              ) : (
+                                "None on file"
+                              )}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="mb-1 text-muted-foreground">Projects</dt>
+                            <dd>
+                              <Projects items={projects.filter((p) => p.user_id === a.user_id)} />
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="mb-1 text-muted-foreground">Wants to teach</dt>
+                            <dd className="space-y-3">
+                              {a.module_ids.map((id) => {
+                                const x = approaches.find(
+                                  (p) => p.user_id === a.user_id && p.module_id === id,
+                                );
+                                return (
+                                  <div key={id}>
+                                    <p className="font-medium">
+                                      {title(id)}
+                                      {x && `: ${x.title}`}
+                                    </p>
+                                    {x && <p className="whitespace-pre-wrap">{x.approach}</p>}
+                                  </div>
+                                );
+                              })}
                             </dd>
                           </div>
                           <div>
@@ -146,18 +212,25 @@ function Instructors() {
         <Load q={quals}>
           {(qs) =>
             qs.length === 0 ? (
-              <Empty title="No qualifications in progress">
-                They start once you approve an applicant.
-              </Empty>
+              <Empty title="Nobody here yet">They start once you approve an applicant.</Empty>
             ) : (
               <Table
                 caption="Qualifications"
-                head={["Instructor", "Module", "Test", "Practice lesson", "Status", ""]}
+                head={["Instructor", "Module and session", "Test", "Practice lesson", "Status", ""]}
               >
                 {qs.map((q) => (
                   <tr key={q.id}>
                     <td className="font-medium">{q.person?.full_name}</td>
-                    <td>{q.modules?.title}</td>
+                    <td>
+                      {q.modules?.title}
+                      <span className="block text-sm text-muted-foreground">
+                        {
+                          approaches.find(
+                            (x) => x.user_id === q.user_id && x.module_id === q.module_id,
+                          )?.title
+                        }
+                      </span>
+                    </td>
                     <td>{q.test_score === null ? "Not taken" : `${q.test_score}%`}</td>
                     <td>{q.rubric_score === null ? "Not scored" : `${q.rubric_score}%`}</td>
                     <td>
@@ -195,7 +268,7 @@ function Instructors() {
           }
           note={
             open.kind === "approve"
-              ? "They can then study the lesson materials and take the qualification test."
+              ? "They can then use the prep kit and take the qualification test."
               : "They will see your note and can apply again."
           }
           button={open.kind === "approve" ? "Approve" : "Decline"}
@@ -225,7 +298,7 @@ function Instructors() {
       {open?.kind === "score" && (
         <FormModal
           title={`Score ${open.q.person?.full_name}'s practice lesson`}
-          note="Use the teaching-quality rubric in the module materials. To qualify: both written exercises passed, an average of 3, no 1s, and at least 3 for data protection."
+          note="Use the scoring guide in the module materials. They teach in their own way, so judge the result, not the method. To qualify: every written exercise passed, an average of 3, no 1s, and at least 3 on the first line, data rules."
           button="Save result"
           done="Result saved."
           onClose={() => setOpen(null)}
@@ -234,16 +307,24 @@ function Instructors() {
               p_qualification: open.q.id,
               p_action: f.decision,
               p_scores: {
-                ...Object.fromEntries(RUBRIC.map((r) => [r, Number(f[r])])),
-                ...Object.fromEntries(EXERCISES.map(([k]) => [k, f[k] === "yes"])),
+                ...Object.fromEntries(standard(open.q).scores.map((r) => [r, Number(f[r])])),
+                ...Object.fromEntries(standard(open.q).exercises.map((k) => [k, f[k] === "yes"])),
               },
               p_note: f.note,
             })
           }
         >
+          {approaches
+            .filter((x) => x.user_id === open.q.user_id && x.module_id === open.q.module_id)
+            .map((x) => (
+              <div key={x.module_id} className="rounded-lg bg-muted p-3 text-sm">
+                <p className="font-medium">{x.title}</p>
+                <p className="whitespace-pre-wrap">{x.approach}</p>
+              </div>
+            ))}
           <div className="grid gap-4 sm:grid-cols-2">
-            {EXERCISES.map(([k, label]) => (
-              <Field key={k} label={label}>
+            {standard(open.q).exercises.map((k) => (
+              <Field key={k} label={`Written exercise: ${k.toLowerCase()}`}>
                 {(p) => (
                   <Select {...p} name={k} required defaultValue="">
                     <option value="" disabled>
@@ -255,7 +336,7 @@ function Instructors() {
                 )}
               </Field>
             ))}
-            {RUBRIC.map((r) => (
+            {standard(open.q).scores.map((r) => (
               <Field key={r} label={r}>
                 {(p) => (
                   <Select {...p} name={r} required defaultValue="">
@@ -289,7 +370,7 @@ function Instructors() {
       )}
       {open?.kind === "revoke" && (
         <FormModal
-          title="Withdraw this qualification?"
+          title={`Stop ${open.q.person?.full_name} teaching this module?`}
           note="They stop appearing for new bookings. Sessions already booked are not changed."
           button="Withdraw"
           danger

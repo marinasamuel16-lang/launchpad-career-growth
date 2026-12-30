@@ -40,7 +40,7 @@ function NextStep({ me }: { me: Me }) {
       ? {
           none: [
             "Apply to teach",
-            "Tell us what you can teach. Once approved, you qualify on a module and set your hours.",
+            "Share your resume, your projects and how you would teach. Once approved, you qualify on a module and set your hours.",
             "/app/teach",
             "Start application",
           ],

@@ -22,7 +22,13 @@ export const DEMO_ROLES = [
   {
     email: "maya@demo.launchpad.example",
     name: "Maya Chen, student instructor",
-    about: "Biomedical engineering student: teaches AI productivity",
-    to: "/app",
+    about: "Biomedical engineering student: teaches AI productivity with their own projects",
+    to: "/app/teach",
+  },
+  {
+    email: "noah@demo.launchpad.example",
+    name: "Noah Patel, applying to teach",
+    about: "Supply chain student: fills in the application you would review",
+    to: "/app/teach",
   },
 ] as const;
