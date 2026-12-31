@@ -27,7 +27,7 @@ import {
   Select,
   Status,
 } from "@/components/kit";
-import { ANSWERS, NOTE, PROBLEM } from "@/lib/model";
+import { ANSWERS, NOTE, PROBLEM, sessionPlan } from "@/lib/model";
 import { LimitFacts } from "@/components/limits";
 import { Materials } from "@/components/curriculum";
 import { SessionStatus } from "@/components/sessions";
@@ -297,6 +297,27 @@ function Session({ b, me }: { b: Booking; me: Me }) {
           )}
         </div>
       </Panel>
+      {["requested", "confirmed"].includes(b.status) && (
+        <Panel
+          title="How the session runs"
+          note={
+            teaching
+              ? "Understand the problem and the limits before you meet. Save the solving for the session."
+              : "The student reads your problem before you meet, then solves it with you there."
+          }
+        >
+          <ol className="grid gap-5 sm:grid-cols-2">
+            {sessionPlan(minutes(b.starts_at, b.ends_at)).map(([t, d], i) => (
+              <li key={t} className="border-t-2 border-primary pt-3 text-sm">
+                <p className="font-semibold">
+                  {i + 1}. {t}
+                </p>
+                <p className="mt-1 text-muted-foreground">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
       {b.objective && (
         <Panel title="The problem">
           <Facts

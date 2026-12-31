@@ -1,4 +1,4 @@
-/** How a session runs, in one place. Solving live is a starting choice, so change the wording here if that changes. */
+/** How a session runs, in one place. The student understands the problem beforehand and solves it live. */
 export const STEPS: [string, string][] = [
   [
     "Your company sets its limits",
@@ -10,11 +10,32 @@ export const STEPS: [string, string][] = [
   ],
   [
     "A student solves it live",
-    "They read the problem and the limits beforehand, ask questions, then build a solution on made-up data.",
+    "They understand the problem and the limits beforehand. You get to know each other, then they solve it on made-up data.",
   ],
   [
     "They teach you how",
-    "You leave with the solution and a short note, and the problem closes when you could do it again.",
+    "They show each step and the thinking behind it. You leave with the solution and a short note, ready to use it yourself.",
+  ],
+];
+
+/** Time to get to know each other is part of the session. Change the minutes here. */
+export const connectMinutes = (length: number) => (length >= 60 ? 10 : 5);
+export const sessionPlan = (length: number): [string, string][] => [
+  [
+    `Get to know each other, about ${connectMinutes(length)} minutes`,
+    "Your work, your paths and what each of you is curious about.",
+  ],
+  [
+    "Agree what solved means",
+    "Check the problem, the good result and the digital limits together.",
+  ],
+  [
+    "Solve it live and show the thinking",
+    "The student solves it step by step and says how they thought of each one.",
+  ],
+  [
+    "Make it yours",
+    "The professional asks questions, sees how to use and change it, and keeps the solution note to apply afterwards.",
   ],
 ];
 

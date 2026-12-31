@@ -281,6 +281,10 @@ function Landing() {
         <Points
           items={[
             [
+              "Time to connect",
+              "Every session starts with time to get to know the professional you are working with.",
+            ],
+            [
               "Paid sessions",
               `${settings ? `You earn ${money(settings.instructor_rate_cents, true)} for each hour of sessions.` : "You are paid for each hour of sessions."} Required preparation is logged and approved separately.`,
             ],

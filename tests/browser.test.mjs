@@ -127,6 +127,7 @@ test("the instructor accepts, both agree on a new time", async () => {
   await go(m, `/app/sessions/${session}`);
   await m.getByText("A one-page draft in ten minutes.").waitFor();
   await m.getByText("Patient information, quality records").waitFor();
+  await m.getByText(/Get to know each other, about 10 minutes/).waitFor();
   await press(m, "Accept");
   await dialog(m).getByLabel("Video meeting link").fill("https://meet.example.com/browser-test");
   await dialog(m)
