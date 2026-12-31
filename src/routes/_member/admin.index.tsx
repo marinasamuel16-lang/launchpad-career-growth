@@ -22,8 +22,8 @@ function Overview() {
           const todo = (
             [
               ["companies_pending", "companies to approve", "/admin/companies"],
-              ["applications_waiting", "instructor applications", "/admin/instructors"],
-              ["qualifications_waiting", "practice lessons to score", "/admin/instructors"],
+              ["applications_waiting", "student applications", "/admin/instructors"],
+              ["qualifications_waiting", "practice sessions to score", "/admin/instructors"],
               ["needs_resolution", "sessions to resolve", "/admin/sessions"],
               ["open_incidents", "open incidents", "/admin/incidents"],
               ["purchases_waiting", "credit orders to process", "/admin/credits"],
@@ -61,14 +61,14 @@ function Overview() {
                     },
                     { label: "Active professionals", value: n("active_professionals") },
                     {
-                      label: "Qualified instructors",
+                      label: "Qualified students",
                       value: n("approved_instructors"),
                       note: "All time",
                     },
                     {
                       label: "Sessions completed",
                       value: n("sessions_completed"),
-                      note: `${n("teaching_hours")} teaching hours`,
+                      note: `${n("teaching_hours")} session hours`,
                     },
                     { label: "Credits purchased", value: n("credits_purchased") },
                     { label: "Credits redeemed", value: n("credits_redeemed") },
@@ -78,25 +78,24 @@ function Overview() {
                       note: "Now, still owed to companies",
                     },
                     {
-                      label: "Repeat learners",
+                      label: "Repeat professionals",
                       value: `${n("repeat_learners")} of ${n("learners")}`,
                       note: "More than one completed session",
                     },
                     {
-                      label: "Learner rating",
+                      label: "Professionals' rating",
                       value: m.learner_rating ?? "None yet",
                       note: "Of 5",
                     },
                     {
-                      label: "Instructor rating",
+                      label: "Students' rating",
                       value: m.instructor_rating ?? "None yet",
                       note: "Of 5",
                     },
                     {
-                      label: "Skills check average",
-                      value: m.post_average === null ? "None yet" : `${m.post_average}%`,
-                      note:
-                        m.pre_average === null ? undefined : `${m.pre_average}% before sessions`,
+                      label: "Problems closed",
+                      value: `${n("problems_closed")} of ${n("closing_answers")}`,
+                      note: "Solved, and they could do it again",
                     },
                     {
                       label: "Career conversations",
@@ -123,7 +122,7 @@ function Overview() {
                   <Lines
                     rows={[
                       ["Earned from used credits", usd("earned_cents")],
-                      ["Instructor pay", `−${usd("compensation_cents")}`],
+                      ["Student pay", `−${usd("compensation_cents")}`],
                       ["Direct delivery expenses", `−${usd("expenses_cents")}`],
                       ["Assumed admin cost of sessions", `−${usd("admin_cost_cents")}`],
                     ]}
@@ -131,7 +130,7 @@ function Overview() {
                   />
                 </Panel>
               </div>
-              <Panel title="Instructor pay in this period">
+              <Panel title="Student pay in this period">
                 <Lines
                   rows={["estimated", "approved", "paid"].map(
                     (s) => [s[0].toUpperCase() + s.slice(1), money(by[s] ?? 0)] as [string, string],

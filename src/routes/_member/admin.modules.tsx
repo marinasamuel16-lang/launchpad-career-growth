@@ -37,9 +37,9 @@ function Modules() {
   );
   return (
     <Page
-      title="Modules"
+      title="Expertise areas"
       intro="Edit what people see in the catalog and load new curriculum versions."
-      action={<Button onClick={() => setEdit("new")}>Add a module</Button>}
+      action={<Button onClick={() => setEdit("new")}>Add an area</Button>}
     >
       <Load q={q}>
         {(ms) => (
@@ -50,7 +50,7 @@ function Modules() {
                 <Panel
                   key={m.id}
                   title={m.title}
-                  note={`${m.duration_minutes} minutes, ${m.credits} credits. Curriculum ${v?.version ?? "not loaded"}, ${m.module_versions?.length ?? 0} versions kept.`}
+                  note={`${m.duration_minutes} minutes, ${m.credits} credits. Reference ${v?.version ?? "not loaded"}, ${m.module_versions?.length ?? 0} versions kept.`}
                   action={<Status s={m.status} />}
                 >
                   <p>{m.summary}</p>
@@ -111,9 +111,9 @@ function Edit({ m, onClose }: { m: Module | null; onClose: () => void }) {
       .filter(Boolean);
   return (
     <FormModal
-      title={m ? "Edit module" : "Add a module"}
+      title={m ? "Edit area" : "Add an area"}
       note={m ? undefined : "It starts as a draft that only you can see."}
-      button="Save module"
+      button="Save area"
       onClose={onClose}
       run={(f) =>
         rpc("admin_save_module", {
@@ -193,7 +193,7 @@ function Edit({ m, onClose }: { m: Module | null; onClose: () => void }) {
           <Input {...p} name="level" defaultValue={m?.skill_level ?? "Beginner to intermediate"} />
         )}
       </Field>
-      <Field label="Learning objectives" hint="One per line.">
+      <Field label="Problems like these" hint="One per line.">
         {(p) => (
           <Textarea {...p} name="objectives" defaultValue={m?.objectives.join("\n")} rows={6} />
         )}

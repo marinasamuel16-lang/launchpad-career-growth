@@ -139,36 +139,107 @@ function chooseCategory(recent: Category[], focusArea: string | null): Category 
  */
 const FALLBACKS: Record<Category, { action: string; why: string; minutes: number }[]> = {
   win: [
-    { action: "Write down one measurable thing you accomplished this week.", why: "You will not remember it in six months, and that is when you will need it.", minutes: 5 },
-    { action: "Add one result you delivered this month to your Career Memory, with the number attached.", why: "Numbers survive re-tellings. Adjectives do not.", minutes: 10 },
+    {
+      action: "Write down one measurable thing you accomplished this week.",
+      why: "You will not remember it in six months, and that is when you will need it.",
+      minutes: 5,
+    },
+    {
+      action:
+        "Add one result you delivered this month to your Career Memory, with the number attached.",
+      why: "Numbers survive re-tellings. Adjectives do not.",
+      minutes: 10,
+    },
   ],
   project: [
-    { action: "Send your manager a three-line status update on your main project, unprompted.", why: "Visibility on work in progress beats a reveal at the end.", minutes: 10 },
-    { action: "List the three riskiest parts of your current project and what you would do about each.", why: "Naming risk early is how people start treating you as an owner.", minutes: 15 },
+    {
+      action: "Send your manager a three-line status update on your main project, unprompted.",
+      why: "Visibility on work in progress beats a reveal at the end.",
+      minutes: 10,
+    },
+    {
+      action:
+        "List the three riskiest parts of your current project and what you would do about each.",
+      why: "Naming risk early is how people start treating you as an owner.",
+      minutes: 15,
+    },
   ],
   skill: [
-    { action: "Name the skill standing between you and your next role, and book 30 minutes to practise it.", why: "A skill gap you have not named cannot be closed.", minutes: 10 },
-    { action: "Ask someone good at the thing you want to learn how they got good at it.", why: "The shortcut is usually in the answer.", minutes: 10 },
+    {
+      action:
+        "Name the skill standing between you and your next role, and book 30 minutes to practise it.",
+      why: "A skill gap you have not named cannot be closed.",
+      minutes: 10,
+    },
+    {
+      action: "Ask someone good at the thing you want to learn how they got good at it.",
+      why: "The shortcut is usually in the answer.",
+      minutes: 10,
+    },
   ],
   feedback: [
-    { action: "Ask your manager what would move you from good to excellent in your next 1:1.", why: "Most managers only give the real answer when asked directly.", minutes: 5 },
-    { action: "Ask one colleague what you could have done better on your last shared piece of work.", why: "Peer feedback is more specific than manager feedback, and arrives faster.", minutes: 10 },
+    {
+      action: "Ask your manager what would move you from good to excellent in your next 1:1.",
+      why: "Most managers only give the real answer when asked directly.",
+      minutes: 5,
+    },
+    {
+      action:
+        "Ask one colleague what you could have done better on your last shared piece of work.",
+      why: "Peer feedback is more specific than manager feedback, and arrives faster.",
+      minutes: 10,
+    },
   ],
   leadership: [
-    { action: "Volunteer to present part of your team's next update.", why: "Being seen explaining the work is different from doing the work.", minutes: 5 },
-    { action: "Offer to unblock one person on your team this week, and tell them so.", why: "Leadership registers long before the title does.", minutes: 10 },
+    {
+      action: "Volunteer to present part of your team's next update.",
+      why: "Being seen explaining the work is different from doing the work.",
+      minutes: 5,
+    },
+    {
+      action: "Offer to unblock one person on your team this week, and tell them so.",
+      why: "Leadership registers long before the title does.",
+      minutes: 10,
+    },
   ],
   networking: [
-    { action: "Message one person in a role you want to learn about, and ask for 15 minutes.", why: "People two steps ahead remember what your step felt like.", minutes: 10 },
-    { action: "Reconnect with one former colleague you have not spoken to in over a year.", why: "Warm contacts go cold quietly, and always right before you need them.", minutes: 10 },
+    {
+      action: "Message one person in a role you want to learn about, and ask for 15 minutes.",
+      why: "People two steps ahead remember what your step felt like.",
+      minutes: 10,
+    },
+    {
+      action: "Reconnect with one former colleague you have not spoken to in over a year.",
+      why: "Warm contacts go cold quietly, and always right before you need them.",
+      minutes: 10,
+    },
   ],
   challenge: [
-    { action: "Name one thing you have been avoiding, and write the first sentence you would use to raise it.", why: "The sentence is usually the hard part. The conversation follows it.", minutes: 10 },
-    { action: "Identify your one recurring frustration this week and write down what would actually fix it.", why: "Frustration you can describe precisely becomes a proposal.", minutes: 15 },
+    {
+      action:
+        "Name one thing you have been avoiding, and write the first sentence you would use to raise it.",
+      why: "The sentence is usually the hard part. The conversation follows it.",
+      minutes: 10,
+    },
+    {
+      action:
+        "Identify your one recurring frustration this week and write down what would actually fix it.",
+      why: "Frustration you can describe precisely becomes a proposal.",
+      minutes: 15,
+    },
   ],
   decision: [
-    { action: "Write one sentence on where you want to be in two years, then see if you believe it.", why: "Goals you cannot say plainly are usually someone else's.", minutes: 10 },
-    { action: "List what would have to be true for your current role to still be right in a year.", why: "Deciding to stay is a decision too — it deserves the same thinking.", minutes: 15 },
+    {
+      action:
+        "Write one sentence on where you want to be in two years, then see if you believe it.",
+      why: "Goals you cannot say plainly are usually someone else's.",
+      minutes: 10,
+    },
+    {
+      action: "List what would have to be true for your current role to still be right in a year.",
+      why: "Deciding to stay is a decision too — it deserves the same thinking.",
+      minutes: 15,
+    },
   ],
 };
 
@@ -283,7 +354,9 @@ const MoveSchema = z.object({
  */
 export const requestMove = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ force: z.boolean().optional().default(false) }).parse(d ?? {}))
+  .inputValidator((d: unknown) =>
+    z.object({ force: z.boolean().optional().default(false) }).parse(d ?? {}),
+  )
   .handler(async ({ data, context }): Promise<TodaysMove> => {
     const { supabase, userId } = context;
     const db = supabase as any;

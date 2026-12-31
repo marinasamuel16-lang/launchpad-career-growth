@@ -3,10 +3,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/client";
 import { rpc, useAction, useMe, useRows, useRpc, type Me, type Org } from "@/lib/api";
-import { date, label, list, money, plural } from "@/lib/format";
+import { date, label, money, plural } from "@/lib/format";
 import { CreateCompany } from "@/components/onboarding";
 import { FormModal, values } from "@/components/forms";
 import { CompanyReport } from "@/components/report";
+import { LimitFacts, LimitsForm } from "@/components/limits";
 import {
   Busy,
   Empty,
@@ -19,7 +20,6 @@ import {
   Status,
   Table,
   Tabs,
-  Tags,
 } from "@/components/kit";
 import { INDUSTRIES } from "@/components/profile-form";
 import { Button } from "@/components/ui/button";
@@ -71,11 +71,11 @@ function Company() {
   if (org.role !== "admin")
     return (
       <Page title={org.name} action={<Status s={org.status} />}>
-        <Panel title="Approved software" note="Choose from this list when you book.">
-          {org.approved_software.length ? (
-            <Tags items={org.approved_software} />
+        <Panel title="Digital limits" note="Every solution has to fit these.">
+          {org.limits_set_at ? (
+            <LimitFacts programs={org.approved_software} limits={org.limits} />
           ) : (
-            <p className="text-muted-foreground">Your administrator hasn't listed any yet.</p>
+            <p className="text-muted-foreground">Your administrator hasn't set them yet.</p>
           )}
         </Panel>
       </Page>
@@ -152,13 +152,18 @@ function Overview({ org }: { org: Org }) {
         p_org: org.id,
         p_name: f.name,
         p_industry: f.industry,
-        p_software: list(f.software),
       }),
     "Saved.",
   );
   return (
     <>
       <Balance org={org.id} />
+      <LimitsForm
+        org={org.id}
+        programs={org.approved_software}
+        limits={org.limits}
+        setAt={org.limits_set_at}
+      />
       <Panel title="Company details">
         <Load q={full}>
           {(o) => (
@@ -185,20 +190,6 @@ function Overview({ org }: { org: Org }) {
                   </Select>
                 )}
               </Field>
-              <Field
-                className="sm:col-span-2"
-                label="Approved software"
-                hint="Separate with commas. Employees choose from this list when they book."
-              >
-                {(p) => (
-                  <Input
-                    {...p}
-                    name="software"
-                    defaultValue={org.approved_software.join(", ")}
-                    maxLength={500}
-                  />
-                )}
-              </Field>
               <div>
                 <Busy type="submit" busy={save.isPending}>
                   Save details
@@ -209,10 +200,10 @@ function Overview({ org }: { org: Org }) {
         </Load>
       </Panel>
       <Panel
-        title="Modules you would like next"
+        title="Expertise you would like next"
         action={
           <Button size="sm" variant="outline" onClick={() => setSuggest(true)}>
-            Suggest a module
+            Suggest an area
           </Button>
         }
       >
@@ -229,7 +220,7 @@ function Overview({ org }: { org: Org }) {
               </ul>
             ) : (
               <p className="text-muted-foreground">
-                Tell us which digital skill would help your team most.
+                Tell us which kind of digital problem comes up most.
               </p>
             )
           }
@@ -237,7 +228,7 @@ function Overview({ org }: { org: Org }) {
       </Panel>
       {suggest && (
         <FormModal
-          title="Suggest a module"
+          title="Suggest an area of expertise"
           button="Send"
           done="Thank you. LaunchPad will review it."
           onClose={() => setSuggest(false)}
@@ -245,7 +236,7 @@ function Overview({ org }: { org: Org }) {
             rpc("suggest_module", { p_org: org.id, p_title: f.title, p_reason: f.reason })
           }
         >
-          <Field label="Skill or topic">
+          <Field label="Kind of problem or expertise">
             {(p) => <Input {...p} name="title" required minLength={3} maxLength={160} />}
           </Field>
           <Field label="Why would it help? (optional)">
@@ -298,8 +289,8 @@ function People({ org, me }: { org: Org; me: Me }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-xl text-sm text-muted-foreground">
-          You see how many credits each person uses. You don't see their test scores, reviews or
-          learning goals.
+          You see how many credits each person uses. You don't see their problems, reviews or
+          solution notes.
         </p>
         <Button onClick={() => setAdding(true)}>Invite someone</Button>
       </div>
@@ -393,7 +384,7 @@ function People({ org, me }: { org: Org; me: Me }) {
           <Field label="Role">
             {(p) => (
               <Select {...p} name="role">
-                <option value="employee">Employee: books and learns</option>
+                <option value="employee">Employee: brings problems</option>
                 <option value="admin">Administrator: also manages people and credits</option>
               </Select>
             )}
@@ -525,7 +516,7 @@ function Credits({ org }: { org: Org }) {
                   <h3 className="font-semibold">{p.name}</h3>
                   <p className="tnum mt-1 text-2xl font-semibold">{money(p.price_cents, true)}</p>
                   <p className="mb-4 text-sm text-muted-foreground">
-                    {p.credits} credits, {p.credits / 2} hours of live instruction
+                    {p.credits} credits, {p.credits / 2} hours of sessions
                   </p>
                   <Button
                     variant="outline"
@@ -540,7 +531,8 @@ function Credits({ org }: { org: Org }) {
           )}
         </Load>
         <p className="mt-3 text-sm text-muted-foreground">
-          You pay by invoice. LaunchPad adds the credits after confirming your order.
+          You pay by invoice. LaunchPad adds the credits once your digital limits are agreed and
+          your order is confirmed.
         </p>
       </section>
       <section>

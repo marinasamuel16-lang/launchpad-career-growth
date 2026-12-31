@@ -52,7 +52,7 @@ function Requests() {
     return (
       <Page
         title={booking.skill}
-        intro="Book your matched instructor."
+        intro="Book your matched student."
         action={
           <Button variant="outline" onClick={() => setBooking(null)}>
             Back to requests
@@ -70,7 +70,7 @@ function Requests() {
               instructor: booking.instructor_id!,
               software: booking.software,
               level: booking.level,
-              objective: booking.outcome,
+              problem: { slow: booking.process, result: booking.outcome },
             },
           }}
         />
@@ -78,19 +78,19 @@ function Requests() {
     );
   return (
     <Page
-      title="Custom requests"
+      title="Other problems"
       intro={
         eic
-          ? "Requests LaunchPad has matched with you. The learner picks a time from your availability."
-          : "Ask to learn a digital skill that isn't in the catalog. We review it and match you with an instructor."
+          ? "Problems LaunchPad has matched with you. The professional picks a time from your availability."
+          : "For a problem that doesn't fit the areas we list. We read it and match you with a student."
       }
-      action={canAsk && <Button onClick={() => setAdding(true)}>New request</Button>}
+      action={canAsk && <Button onClick={() => setAdding(true)}>New problem</Button>}
     >
       <Load q={q}>
         {(rs) =>
           rs.length === 0 ? (
             <Empty
-              title="No custom requests yet"
+              title="No other problems yet"
               action={
                 !eic && !me!.org ? (
                   <Button asChild>
@@ -100,8 +100,8 @@ function Requests() {
               }
             >
               {eic
-                ? "LaunchPad will notify you when a request suits your skills."
-                : "Requests are about learning to do a task yourself, not having someone do it for you."}
+                ? "LaunchPad will notify you when a problem suits you."
+                : "The student solves it on made-up data and shows you how. You apply it to the real work."}
             </Empty>
           ) : (
             <ul className="space-y-4">
@@ -114,11 +114,11 @@ function Requests() {
                   >
                     <dl className="grid gap-4 text-sm sm:grid-cols-2">
                       <div>
-                        <dt className="text-muted-foreground">Process to improve</dt>
+                        <dt className="text-muted-foreground">The problem</dt>
                         <dd className="mt-0.5">{r.process}</dd>
                       </div>
                       <div>
-                        <dt className="text-muted-foreground">Goal</dt>
+                        <dt className="text-muted-foreground">A good result</dt>
                         <dd className="mt-0.5">{r.outcome}</dd>
                       </div>
                     </dl>
@@ -164,8 +164,8 @@ function NewRequest({ software, onClose }: { software: string[]; onClose: () => 
     <Modal
       open
       onClose={onClose}
-      title="Request a skill"
-      note="Describe the task in general terms. No customer names, internal documents or confidential details."
+      title="Describe your problem"
+      note="Use general terms. No customer names, internal documents or confidential details."
     >
       <form
         className="space-y-5"
@@ -174,29 +174,22 @@ function NewRequest({ software, onClose }: { software: string[]; onClose: () => 
           send.mutate(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>);
         }}
       >
-        <Field label="What skill would you like to learn?">
+        <Field label="Give the problem a short name">
           {(p) => <Input {...p} name="skill" required minLength={3} maxLength={200} />}
         </Field>
-        <Field label="What software is approved by your employer?">
+        <Field label="Which program do you mainly use for this?">
           {(p) => (
-            <>
-              <Input
-                {...p}
-                name="software"
-                required
-                minLength={2}
-                maxLength={200}
-                list="approved"
-              />
-              <datalist id="approved">
-                {software.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-            </>
+            <Select {...p} name="software" required defaultValue="">
+              <option value="" disabled>
+                Choose one
+              </option>
+              {software.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </Select>
           )}
         </Field>
-        <Field label="What is your current experience level?">
+        <Field label="How comfortable are you with tools like this?">
           {(p) => (
             <Select {...p} name="level">
               <option value="beginner">Beginner</option>
@@ -206,14 +199,14 @@ function NewRequest({ software, onClose }: { software: string[]; onClose: () => 
           )}
         </Field>
         <Field
-          label="What repetitive process are you trying to improve?"
+          label="What is slow, broken or frustrating?"
           hint="For example: combining weekly lists from several teams."
         >
           {(p) => (
             <Textarea {...p} name="process" required minLength={10} maxLength={1500} rows={3} />
           )}
         </Field>
-        <Field label="What would you like to be able to do independently after the session?">
+        <Field label="What would a good result look like?">
           {(p) => (
             <Textarea {...p} name="outcome" required minLength={10} maxLength={1500} rows={3} />
           )}

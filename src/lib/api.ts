@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { db } from "@/integrations/supabase/client";
+import type { Limits } from "@/lib/model";
 
 export class ApiError extends Error {
   hint?: string;
@@ -71,6 +72,8 @@ export type Org = {
   member_id: string;
   credit_limit: number | null;
   approved_software: string[];
+  limits: Limits;
+  limits_set_at: string | null;
 };
 export type Me = {
   id: string;
@@ -123,7 +126,10 @@ export type Booking = {
   title: string;
   software: string;
   level: string;
+  /** What is slow, broken or frustrating. The other answers are in problem. */
   objective: string;
+  problem: { today?: string; result?: string; users?: string; costly?: string };
+  limits: Limits & { programs?: string[] };
   starts_at: string;
   ends_at: string;
   credits: number;

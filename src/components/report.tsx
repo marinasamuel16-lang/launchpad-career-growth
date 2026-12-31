@@ -51,9 +51,8 @@ type Report = {
   confidence_before: number | null;
   confidence_after: number | null;
   minutes_saved: number | null;
-  pre_score: number | null;
-  post_score: number | null;
-  post_pass_rate: number | null;
+  solved_rate: number | null;
+  repeat_rate: number | null;
 };
 export function CompanyReport({ org, name }: { org: string; name: string }) {
   const { args, picker, from, to } = usePeriod();
@@ -72,7 +71,7 @@ export function CompanyReport({ org, name }: { org: string; name: string }) {
           ["Employees in workspace", r.employees],
           ["Participants", r.participants],
           ["Sessions completed", r.completed],
-          ["Hours of learning", r.hours],
+          ["Hours of sessions", r.hours],
           ...r.by_module.flatMap(
             (m) =>
               [
@@ -84,9 +83,8 @@ export function CompanyReport({ org, name }: { org: string; name: string }) {
           ["Confidence before (of 5)", r.confidence_before ?? hidden],
           ["Confidence after (of 5)", r.confidence_after ?? hidden],
           ["Estimated minutes saved a week, self-reported", r.minutes_saved ?? hidden],
-          ["Pre-session score %", r.pre_score ?? hidden],
-          ["Post-session score %", r.post_score ?? hidden],
-          ["Knowledge check pass rate %", r.post_pass_rate ?? hidden],
+          ["Said the problem is solved %", r.solved_rate ?? hidden],
+          ["Said they could do it again %", r.repeat_rate ?? hidden],
         ],
       ),
     );
@@ -109,7 +107,7 @@ export function CompanyReport({ org, name }: { org: string; name: string }) {
                   note: `of ${plural(r.employees, "active member")}`,
                 },
                 { label: "Sessions completed", value: r.completed },
-                { label: "Hours of learning", value: r.hours },
+                { label: "Hours of sessions", value: r.hours },
                 { label: "Upcoming sessions", value: r.upcoming },
               ]}
             />
@@ -117,21 +115,17 @@ export function CompanyReport({ org, name }: { org: string; name: string }) {
               title="Outcomes"
               note={`Averages appear once at least ${r.min_group} people have answered, so nobody can be singled out. Time saved is each person's own estimate.`}
             >
-              <dl className="tnum grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <dl className="tnum grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
                 {(
                   [
+                    ["Problem solved", r.solved_rate !== null && `${r.solved_rate}% said yes`],
+                    ["Could do it again", r.repeat_rate !== null && `${r.repeat_rate}% said yes`],
                     ["Satisfaction", r.satisfaction && `${r.satisfaction} of 5`],
                     [
                       "Confidence",
                       r.confidence_before &&
                         r.confidence_after &&
                         `${r.confidence_before} to ${r.confidence_after} of 5`,
-                    ],
-                    [
-                      "Skills check, before and after",
-                      r.pre_score !== null &&
-                        r.post_score !== null &&
-                        `${r.pre_score}% to ${r.post_score}%`,
                     ],
                     ["Time saved a week", r.minutes_saved && `${r.minutes_saved} minutes`],
                   ] as [string, string | false | null | 0][]
@@ -147,8 +141,8 @@ export function CompanyReport({ org, name }: { org: string; name: string }) {
             </Panel>
             {r.by_module.length ? (
               <Table
-                caption="Completed sessions by module"
-                head={["Module", "Sessions", "Credits"]}
+                caption="Completed sessions by expertise"
+                head={["Expertise", "Sessions", "Credits"]}
               >
                 {r.by_module.map((m) => (
                   <tr key={m.title}>

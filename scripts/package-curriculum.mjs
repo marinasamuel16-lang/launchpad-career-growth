@@ -23,7 +23,9 @@ const m = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"));
 
 const materials = m.materials.map((x) => {
   const path = normalize(x.file);
-  if (path.startsWith("..") || path.startsWith("admin-only"))
+  // Both areas use the files in curriculum/shared, two folders up. Nothing marked for administrators is ever packaged.
+  const inside = path.replace(/^\.\.\/\.\.\/shared\//, "");
+  if (inside.startsWith("..") || isAbsolute(inside) || path.includes("admin-only"))
     throw new Error(`Refusing to package ${x.file}`);
   const bytes = readFileSync(join(folder, path)),
     ext = extname(path).toLowerCase();

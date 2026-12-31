@@ -17,7 +17,7 @@ export function Site({ children }: { children: ReactNode }) {
               href="/#modules"
               className="hidden rounded-md px-3 py-2 text-muted-foreground hover:text-foreground md:block"
             >
-              Modules
+              Expertise
             </a>
             <a
               href="/#pilot"
@@ -29,7 +29,7 @@ export function Site({ children }: { children: ReactNode }) {
               href="/#teach"
               className="hidden rounded-md px-3 py-2 text-muted-foreground hover:text-foreground md:block"
             >
-              Teach
+              For students
             </a>
             <Button asChild variant="ghost">
               <Link to="/auth">Sign in</Link>

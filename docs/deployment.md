@@ -26,9 +26,11 @@ Accounts are the one shared part: an email address has one password across the H
 It resets itself every night. **Remove it:** take `exchange_demo` off the exposed schemas first, then
 `select cron.unschedule('reset-exchange-demo'); drop schema exchange_demo, exchange_demo_app cascade;` and delete the accounts ending in `@demo.launchpad.example`.
 
+**Update an installed demonstration** (loaded curriculum stays): run `supabase/install/demo-upgrade.sql` as one transaction. It only touches the two demonstration schemas. Run it before the matching site goes out, because the two change together.
+
 After changing a migration or the seed, rebuild the file: `node scripts/build-sql.mjs demo > supabase/install/demo.sql`.
 
-Make a package with `node scripts/package-curriculum.mjs <folder> <output.json> --after "practical test" --after "practical skills test"`.
+Make a package with `node scripts/package-curriculum.mjs <folder> <output.json>`.
 
 ## 2. Preview
 
@@ -44,13 +46,16 @@ Push to `launchpad-exchange`, or run the Exchange workflow by hand. It publishes
    Load both curriculum packages under Modules.
 5. Merge to `main`. This removes the Hub's automatic publishing, so the live Hub stays as it was. Then run the Exchange workflow on `main` with target `production`. It publishes to `launchpad-exchange` on workers.dev.
 
+For each company: settle its digital limits in the agreement and save them under Companies, Set limits. Credits cannot be added before that.
+
 Before the domain moves:
 
 - [ ] Hub database and storage backed up and the backup opened once
 - [ ] The old Premium product turned off in Stripe
 - [ ] Terms, privacy notice, instructor agreement and data rules reviewed by a lawyer
 - [ ] Password reset email arrives
-- [ ] One full session booked, taught, reviewed and settled on the live database
+- [ ] A lawyer has checked how students solving a problem fits the rule that they do not do company work
+- [ ] One full session booked, solved, closed and settled on the live database
 
 ## 4. Move launchpadeic.app
 

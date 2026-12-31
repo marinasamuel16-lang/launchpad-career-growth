@@ -23,7 +23,7 @@ export const SessionStatus = ({ b, me }: { b: Booking; me?: string }) => (
     {b.status === "requested"
       ? b.instructor_id === me
         ? "Needs your answer"
-        : "Waiting for instructor"
+        : "Waiting for the student"
       : undefined}
   </Status>
 );
@@ -43,7 +43,7 @@ export function SessionList({ items, me }: { items: Booking[]; me: string }) {
               <span className="min-w-0">
                 <span className="block font-semibold">{b.title}</span>
                 <span className="text-sm text-muted-foreground">
-                  {b.learner_id === me ? "Taught by" : "Teaching"} {other?.full_name ?? "a member"},{" "}
+                  {b.learner_id === me ? "With" : "For"} {other?.full_name ?? "a member"},{" "}
                   {minutes(b.starts_at, b.ends_at)} minutes
                 </span>
               </span>

@@ -13,7 +13,7 @@ export function Onboarding({ me }: { me: Me }) {
       <h1 className="mt-10 text-3xl font-semibold">Set up your profile</h1>
       <p className="mb-8 mt-2 text-muted-foreground">
         {me.kind === "eic"
-          ? "Professionals see this when they choose an instructor or receive a conversation request."
+          ? "Professionals see this when they choose a student or receive a conversation request."
           : "Your name and role appear to people you book or talk with. You decide later whether to offer career conversations."}
       </p>
       <Panel>
@@ -52,8 +52,8 @@ export function CreateCompany() {
         )}
       </Field>
       <Field
-        label="Software your company has approved"
-        hint="Separate with commas. Employees choose from this list when they book."
+        label="Programs your company allows"
+        hint="Separate with commas. You set the rest of your digital limits next."
         className="sm:col-span-2"
       >
         {(p) => (

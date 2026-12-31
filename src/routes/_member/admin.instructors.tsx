@@ -105,8 +105,8 @@ function Instructors() {
   );
   return (
     <Page
-      title="Instructors"
-      intro="Read each resume and look at the projects. Approved students then pass a test and a practice lesson for each module."
+      title="Students"
+      intro="Read each resume and look at the projects. Approved students then pass a test and a practice session for each area."
     >
       <Tabs
         value={tab}
@@ -160,7 +160,7 @@ function Instructors() {
                             </dd>
                           </div>
                           <div>
-                            <dt className="mb-1 text-muted-foreground">Wants to teach</dt>
+                            <dt className="mb-1 text-muted-foreground">Good at</dt>
                             <dd className="space-y-3">
                               {a.module_ids.map((id) => {
                                 const x = approaches.find(
@@ -216,7 +216,7 @@ function Instructors() {
             ) : (
               <Table
                 caption="Qualifications"
-                head={["Instructor", "Module and session", "Test", "Practice lesson", "Status", ""]}
+                head={["Student", "Area and session", "Test", "Practice session", "Status", ""]}
               >
                 {qs.map((q) => (
                   <tr key={q.id}>
@@ -239,7 +239,7 @@ function Instructors() {
                     <td className="text-right">
                       {q.status === "pending_review" && (
                         <Button size="sm" onClick={() => setOpen({ kind: "score", q })}>
-                          Score lesson
+                          Score session
                         </Button>
                       )}
                       {q.status === "qualified" && (
@@ -297,8 +297,8 @@ function Instructors() {
       )}
       {open?.kind === "score" && (
         <FormModal
-          title={`Score ${open.q.person?.full_name}'s practice lesson`}
-          note="Use the scoring guide in the module materials. Judge whether the professional could solve their task again alone, not the method. To qualify: every written exercise passed, an average of 3, no 1s, and at least 3 on the first line, data rules."
+          title={`Score ${open.q.person?.full_name}'s practice session`}
+          note="Use the scoring guide in the reference materials. Any approach can score 4 if the problem is solved within the limits and the professional could do it again. To qualify: an average of 3, no 1s, and at least 3 for data rules."
           button="Save result"
           done="Result saved."
           onClose={() => setOpen(null)}
@@ -358,19 +358,19 @@ function Instructors() {
                 <option value="" disabled>
                   Choose
                 </option>
-                <option value="qualify">Qualified to teach</option>
+                <option value="qualify">Qualified to take problems</option>
                 <option value="retry">Not yet</option>
               </Select>
             )}
           </Field>
-          <Field label="Feedback the instructor will see">
+          <Field label="Feedback the student will see">
             {(p) => <Textarea {...p} name="note" rows={3} maxLength={1000} />}
           </Field>
         </FormModal>
       )}
       {open?.kind === "revoke" && (
         <FormModal
-          title={`Stop ${open.q.person?.full_name} teaching this module?`}
+          title={`Stop ${open.q.person?.full_name} taking problems in this area?`}
           note="They stop appearing for new bookings. Sessions already booked are not changed."
           button="Withdraw"
           danger
@@ -384,7 +384,7 @@ function Instructors() {
             })
           }
         >
-          <Field label="Reason the instructor will see">
+          <Field label="Reason the student will see">
             {(p) => <Textarea {...p} name="note" rows={3} required maxLength={1000} />}
           </Field>
         </FormModal>

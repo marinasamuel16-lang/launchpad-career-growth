@@ -41,7 +41,7 @@ function PayPage() {
       "text/csv",
       csv(
         [
-          "Instructor",
+          "Student",
           "Type",
           "For",
           "Minutes",
@@ -66,7 +66,7 @@ function PayPage() {
     );
   return (
     <Page
-      title="Instructor pay"
+      title="Student pay"
       intro="Approve finished work, pay people with your own payroll or bank, then record the payment here."
       action={
         <Button variant="outline" disabled={!q.data?.length} onClick={() => save(q.data!)}>
@@ -105,7 +105,7 @@ function PayPage() {
           ) : (
             <Table
               caption={`${label(tab)} pay`}
-              head={["Select", "Instructor", "For", "Type", "Minutes", "Rate", "Amount", "Status"]}
+              head={["Select", "Student", "For", "Type", "Minutes", "Rate", "Amount", "Status"]}
             >
               {rs.map((r) => (
                 <tr key={r.id}>

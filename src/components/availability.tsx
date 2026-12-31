@@ -50,7 +50,9 @@ export function Availability({ me, purpose }: { me: string; purpose: "teaching" 
   return (
     <Panel
       title={
-        purpose === "teaching" ? "Times you can teach" : "Times you are open to a conversation"
+        purpose === "teaching"
+          ? "Times you can take problems"
+          : "Times you are open to a conversation"
       }
       note={`In your time zone, ${localZone().replaceAll("_", " ")}. Removing a time doesn't affect sessions already booked.`}
     >

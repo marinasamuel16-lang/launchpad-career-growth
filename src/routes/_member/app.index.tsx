@@ -15,13 +15,13 @@ function Home() {
       title={`Hello, ${me.full_name.split(" ")[0]}`}
       intro={
         me.kind === "eic"
-          ? "Your teaching and career conversations at a glance."
-          : "Your learning at a glance."
+          ? "Your problems to solve and career conversations at a glance."
+          : "Your problems and sessions at a glance."
       }
       action={
         me.kind === "professional" && me.org?.status === "approved" ? (
           <Button asChild>
-            <Link to="/app/catalog">Book a session</Link>
+            <Link to="/app/catalog">Bring a problem</Link>
           </Button>
         ) : undefined
       }
@@ -39,8 +39,8 @@ function NextStep({ me }: { me: Me }) {
     me.kind === "eic"
       ? {
           none: [
-            "Apply to teach",
-            "Share your resume, your projects and the skills you would teach. Once approved, you qualify on a module and set your hours.",
+            "Apply to solve problems",
+            "Share your resume, your projects and what you are good at. Once approved, you qualify in an area and set your hours.",
             "/app/teach",
             "Start application",
           ],
@@ -61,16 +61,16 @@ function NextStep({ me }: { me: Me }) {
       : !me.org
         ? [
             "Join or set up a company workspace",
-            "Sessions use company credits. Open the invitation link from your administrator, or create a workspace if you run learning for your company.",
+            "Sessions use company credits. Open the invitation link from your administrator, or create a workspace if you run this for your company.",
             "/app/company",
             "Set up a workspace",
           ]
         : me.org.status === "pending"
           ? [
               "Your workspace is waiting for approval",
-              "LaunchPad reviews every new company. You can explore the modules in the meantime.",
-              "/app/catalog",
-              "See modules",
+              "LaunchPad reviews every new company. You can set your digital limits in the meantime.",
+              "/app/company",
+              "Set digital limits",
             ]
           : null;
   if (!step) return null;
@@ -108,7 +108,7 @@ function Learning({ me, org }: { me: Me; org: string }) {
               },
               { label: "Sessions completed", value: mine.length },
               {
-                label: "Hours learned",
+                label: "Hours of sessions",
                 value: mine.reduce(
                   (n, b) => n + (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 36e5,
                   0,
@@ -185,7 +185,7 @@ function Coming({ me }: { me: Me }) {
           ) : (
             <Empty title="Nothing scheduled">
               {me.kind === "eic"
-                ? "New session requests will appear here."
+                ? "New problems will appear here."
                 : "Sessions you book will appear here."}
             </Empty>
           );

@@ -38,17 +38,18 @@ export const list = (s: string) =>
 
 const LABELS: Record<string, string> = {
   confirmed: "Confirmed",
+  teaching: "Session",
   delivered: "Awaiting review",
   completed: "Completed",
   declined: "Declined",
   cancelled: "Cancelled",
   expired: "Expired",
-  no_show_learner: "Learner absent",
-  no_show_instructor: "Instructor absent",
+  no_show_learner: "Professional absent",
+  no_show_instructor: "Student absent",
   incomplete: "Incomplete",
   disputed: "In dispute",
   in_progress: "In progress",
-  pending_review: "Ready for practice lesson",
+  pending_review: "Ready for practice session",
   data_disclosure: "Possible data disclosure",
 };
 export const label = (s: string) =>

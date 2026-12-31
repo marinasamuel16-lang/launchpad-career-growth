@@ -61,21 +61,21 @@ function Requests() {
   return (
     <Page
       title="Requests"
-      intro="Check that a request is about learning a skill, has no confidential details and doesn't ask for finished company work."
+      intro="Check that a problem is described in general terms, has no confidential details and can be solved on made-up data."
     >
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
-          ["custom", "Custom learning"],
-          ["ideas", "Module ideas"],
+          ["custom", "Problems to match"],
+          ["ideas", "Expertise ideas"],
         ]}
       />
       {tab === "custom" ? (
         <Load q={q}>
           {(rs) =>
             rs.length === 0 ? (
-              <Empty title="No custom requests" />
+              <Empty title="No problems to match" />
             ) : (
               <ul className="space-y-4">
                 {rs.map((r) => (
@@ -89,8 +89,8 @@ function Requests() {
                         items={[
                           ["Software", r.software],
                           ["Level", label(r.level)],
-                          ["Process to improve", r.process],
-                          ["Goal", r.outcome],
+                          ["The problem", r.process],
+                          ["A good result", r.outcome],
                           ["Matched with", r.instructor?.full_name],
                           ["Credits", r.credits],
                           ["Your note", r.review_note],
@@ -117,7 +117,7 @@ function Requests() {
         <Load q={ideas}>
           {(xs) =>
             xs.length === 0 ? (
-              <Empty title="No module ideas yet">Company administrators can suggest them.</Empty>
+              <Empty title="No ideas yet">Company administrators can suggest them.</Empty>
             ) : (
               <ul className="divide-y rounded-xl border bg-card">
                 {xs.map((x) => (

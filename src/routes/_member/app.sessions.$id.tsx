@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { db } from "@/integrations/supabase/client";
 import {
   BOOKING,
@@ -26,7 +27,9 @@ import {
   Select,
   Status,
 } from "@/components/kit";
-import { AssessmentRow, Materials, useAttempts, type Assessment } from "@/components/curriculum";
+import { ANSWERS, NOTE, PROBLEM } from "@/lib/model";
+import { LimitFacts } from "@/components/limits";
+import { Materials } from "@/components/curriculum";
 import { SessionStatus } from "@/components/sessions";
 import { SlotPicker } from "@/components/slots";
 import { FormBox, PrepDialog } from "@/components/forms";
@@ -44,7 +47,13 @@ type Review = {
   confidence_before: number | null;
   confidence_after: number | null;
   feedback: string;
+  solved: string | null;
+  can_repeat: string | null;
 };
+const useNote = (booking: string) =>
+  useRows<{ note: Record<string, string> } | null>(["solution_note", booking], () =>
+    db().from("solution_notes").select("note").eq("booking_id", booking).maybeSingle(),
+  );
 type Dialogs =
   | "accept"
   | "decline"
@@ -55,7 +64,7 @@ type Dialogs =
   | "dispute"
   | "review"
   | "absent"
-  | "score"
+  | "note"
   | null;
 
 function Detail() {
@@ -110,7 +119,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
   );
   const delivered = useAction(
     () => rpc("report_session", { p_booking: b.id, p_outcome: "delivered", p_note: "" }),
-    "Session recorded. The learner will be asked for a review.",
+    "Session recorded. The professional will be asked if the problem is solved.",
   );
   const mine = reviews.data?.find((r) => r.author_id === me.id),
     about = reviews.data?.find((r) => r.author_role === "learner");
@@ -121,13 +130,13 @@ function Session({ b, me }: { b: Booking; me: Me }) {
   return (
     <Page
       title={b.title}
-      intro={`${learning ? "Taught by" : "Learner:"} ${other?.full_name ?? "a member"}`}
+      intro={`${learning ? "With" : "Problem from"} ${other?.full_name ?? "a member"}`}
       action={<SessionStatus b={b} me={me.id} />}
     >
       {b.status === "requested" && teaching && (
         <Callout
-          title="Can you teach this session?"
-          text={`${when(b.starts_at)}, ${minutes(b.starts_at, b.ends_at)} minutes.`}
+          title="Can you solve this problem?"
+          text={`Read the problem and the limits below. Accept only if you believe you can solve it within them. ${when(b.starts_at)}, ${minutes(b.starts_at, b.ends_at)} minutes.`}
         >
           <Button onClick={() => setDialog("accept")}>Accept</Button>
           <Button variant="outline" onClick={() => setDialog("decline")}>
@@ -137,7 +146,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
       )}
       {b.status === "requested" && learning && (
         <Callout
-          title="Waiting for your instructor"
+          title="Waiting for the student"
           text={`${b.credits} credits are held. You will be notified when they answer.`}
         />
       )}
@@ -167,43 +176,43 @@ function Session({ b, me }: { b: Booking; me: Me }) {
       {b.status === "confirmed" && reportable && teaching && (
         <Callout
           title="How did the session go?"
-          text="Record what happened so the credits and your pay can be settled."
+          text="Finish the solution note first, then record the session so the credits and your pay can be settled."
         >
           <Busy busy={delivered.isPending} onClick={() => delivered.mutate()}>
             We completed the session
           </Busy>
           <Button variant="outline" onClick={() => setDialog("absent")}>
-            The learner didn't come
+            The professional didn't come
           </Button>
         </Callout>
       )}
       {b.status === "confirmed" && reportable && learning && (
         <Callout
           title="Did the session take place?"
-          text="Your instructor records completion. If they didn't come, tell us."
+          text="The student records completion. If they didn't come, tell us."
         >
           <Button variant="outline" onClick={() => setDialog("absent")}>
-            My instructor didn't come
+            The student didn't come
           </Button>
         </Callout>
       )}
       {b.status === "delivered" && learning && !mine && (
         <Callout
-          title="Finish up"
-          text={`Take the knowledge check below, then leave a review.${s ? ` The session closes by itself after ${s.auto_complete_hours} hours.` : ""}`}
+          title="Is your problem solved?"
+          text={`Read the solution note below, then answer two questions.${s ? ` The session closes by itself after ${s.auto_complete_hours} hours.` : ""}`}
         >
-          <Button onClick={() => setDialog("review")}>Leave a review</Button>
+          <Button onClick={() => setDialog("review")}>Answer and finish</Button>
         </Callout>
       )}
       {["delivered", "completed"].includes(b.status) &&
         !mine &&
         (teaching || b.status === "completed") && (
           <Callout
-            title={teaching ? "How was teaching this session?" : "Share your review"}
+            title={teaching ? "How was this session?" : "Share your review"}
             text={
               teaching
                 ? "Only LaunchPad sees your answer."
-                : "Your instructor will see your rating and feedback."
+                : "The student will see your answers and feedback."
             }
           >
             <Button variant="outline" onClick={() => setDialog("review")}>
@@ -233,7 +242,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
             ["When", when(b.starts_at)],
             ["Length", `${minutes(b.starts_at, b.ends_at)} minutes`],
             [
-              teaching ? "Learner" : "Instructor",
+              teaching ? "Professional" : "Student",
               <>
                 {other?.full_name}
                 {other?.headline && (
@@ -244,7 +253,7 @@ function Session({ b, me }: { b: Booking; me: Me }) {
               </>,
             ],
             [`Their local time`, other?.timezone ? time(b.starts_at, other.timezone) : null],
-            ["Software", b.software],
+            ["Main program", b.software],
             ["Level", label(b.level)],
             ["Credits", b.credits],
             [
@@ -262,7 +271,6 @@ function Session({ b, me }: { b: Booking; me: Me }) {
                 "Not added yet"
               ),
             ],
-            ["Task or problem to solve", b.objective || null],
             ["Note", b.status_note || null],
           ]}
         />
@@ -289,13 +297,51 @@ function Session({ b, me }: { b: Booking; me: Me }) {
           )}
         </div>
       </Panel>
+      {b.objective && (
+        <Panel title="The problem">
+          <Facts
+            items={PROBLEM.map((x) => [
+              x.short,
+              x.key === "slow" ? b.objective : b.problem[x.key as keyof Booking["problem"]] || null,
+            ])}
+          />
+        </Panel>
+      )}
+      {b.limits.programs && (
+        <Panel
+          title="Digital limits"
+          note="The solution has to fit all of these. If your best idea needs something else, redesign it with a tool on this list."
+        >
+          <LimitFacts programs={b.limits.programs} limits={b.limits} />
+        </Panel>
+      )}
+      {about?.solved && (
+        <Callout
+          title={
+            about.solved === "yes" && about.can_repeat === "yes"
+              ? "Problem closed"
+              : "Problem still open"
+          }
+          text={`Solved: ${about.solved}. Could do it again alone: ${about.can_repeat}.`}
+        >
+          {learning && !(about.solved === "yes" && about.can_repeat === "yes") && (
+            <Button asChild variant="outline">
+              <Link to="/app/catalog">Book a follow-up</Link>
+            </Button>
+          )}
+        </Callout>
+      )}
+      {["confirmed", "delivered", "completed"].includes(b.status) && (
+        <SolutionNote b={b} solving={teaching} onEdit={() => setDialog("note")} />
+      )}
       {b.version_id && !["requested", "declined", "expired", "cancelled"].includes(b.status) && (
-        <Learning
-          b={b}
-          learning={learning}
-          teaching={teaching}
-          onScore={() => setDialog("score")}
-        />
+        <details className="rounded-xl border bg-card p-5">
+          <summary className="cursor-pointer font-semibold">Reference, if you need it</summary>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            Optional reading. Nobody has to follow it.
+          </p>
+          <Materials version={b.version_id} emptyText="Nothing here yet." />
+        </details>
       )}
       {about && (teaching || learning) && (
         <Panel title={teaching ? "Feedback for you" : "Your review"}>
@@ -347,108 +393,73 @@ const Callout = ({
     {children && <div className="flex flex-wrap gap-2">{children}</div>}
   </section>
 );
-function Learning({
+/** The student's half page on how the problem was solved, for the professional to keep. */
+function SolutionNote({
   b,
-  learning,
-  teaching,
-  onScore,
+  solving,
+  onEdit,
 }: {
   b: Booking;
-  learning: boolean;
-  teaching: boolean;
-  onScore: () => void;
+  solving: boolean;
+  onEdit: () => void;
 }) {
-  const done = ["delivered", "completed", "disputed"].includes(b.status);
-  const as = useRows<Assessment[]>(["assessments", b.version_id, b.status], () =>
-    db()
-      .from("assessments")
-      .select("*")
-      .eq("version_id", b.version_id)
-      .neq("kind", "qualification"),
-  );
-  const attempts = useAttempts(b.id);
-  const score = useRows<{ score: number; max_score: number; passed: boolean; note: string }[]>(
-    ["practical", b.id],
-    () => db().from("practical_reviews").select("*").eq("booking_id", b.id),
-  );
-  const about = {
-    pre: "Before the session. Helps your instructor pitch it right.",
-    post: "After the session. Needed before you review.",
-    practical: "After the session. Shows you can do it alone.",
-    qualification: "",
+  const q = useNote(b.id);
+  const text = (n: Record<string, string>) =>
+    NOTE.filter((x) => n[x.key])
+      .map((x) => `${x.label}\n${n[x.key]}`)
+      .join("\n\n");
+  const copy = async (n: Record<string, string>) => {
+    try {
+      await navigator.clipboard.writeText(text(n));
+      toast.success("Note copied.");
+    } catch {
+      toast.error("We couldn't copy the note. Select the text and copy it instead.");
+    }
   };
-  const order = ["pre", "post", "practical"];
   return (
-    <>
-      {learning && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Skills checks</h2>
-          <Load q={as}>
-            {(list) =>
-              list.length === 0 ? (
-                <Empty title="No skills checks for this session yet" />
-              ) : (
-                <ul className="divide-y rounded-xl border bg-card">
-                  {list
-                    .sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind))
-                    .map((a) => (
-                      <AssessmentRow
-                        key={a.id}
-                        a={a}
-                        booking={b.id}
-                        attempts={attempts.data ?? []}
-                        about={about[a.kind]}
-                      />
-                    ))}
-                </ul>
-              )
-            }
-          </Load>
-          {!done && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              The knowledge check and practical test open after the session.
-            </p>
-          )}
-        </section>
-      )}
-      {(score.data?.[0] || (teaching && done)) && (
+    <Load q={q}>
+      {(row) => (
         <Panel
-          title="Practical test, marked by a person"
-          note="Covers the learner's own prompt, corrected draft and template. Only the score is stored."
+          title="Solution note"
+          note={
+            solving
+              ? "Half a page is enough. Use made-up examples only, with nothing confidential."
+              : "How the problem was solved, so you can do it again and change it."
+          }
           action={
-            teaching &&
-            done && (
-              <Button size="sm" variant="outline" onClick={onScore}>
-                {score.data?.[0] ? "Change score" : "Record score"}
-              </Button>
-            )
+            <div className="flex gap-2">
+              {row && (
+                <Button size="sm" variant="outline" onClick={() => copy(row.note)}>
+                  Copy note
+                </Button>
+              )}
+              {solving && (
+                <Button size="sm" variant="outline" onClick={onEdit}>
+                  {row ? "Edit note" : "Write the note"}
+                </Button>
+              )}
+            </div>
           }
         >
-          {score.data?.[0] ? (
-            <p className="font-medium">
-              {score.data[0].score} of {score.data[0].max_score},{" "}
-              {score.data[0].passed ? "passed" : "not passed yet"}
-              {score.data[0].note && (
-                <span className="block font-normal text-muted-foreground">
-                  {score.data[0].note}
-                </span>
-              )}
-            </p>
+          {row ? (
+            <dl className="space-y-4">
+              {NOTE.filter((x) => row.note[x.key]).map((x) => (
+                <div key={x.key}>
+                  <dt className="font-medium">{x.label}</dt>
+                  <dd className="mt-0.5 whitespace-pre-wrap">{row.note[x.key]}</dd>
+                </div>
+              ))}
+            </dl>
           ) : (
-            <p className="text-muted-foreground">Not marked yet.</p>
+            <p className="text-muted-foreground">
+              {solving
+                ? "Fill this in with the professional before you record the session."
+                : "The student writes this with you at the end of the session."}
+            </p>
           )}
         </Panel>
       )}
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">
-          {teaching ? "Prep kit and practice files" : "Take-home materials"}
-        </h2>
-        <Materials
-          version={b.version_id!}
-          emptyText="Materials appear here once the curriculum is published."
-        />
-      </section>
-    </>
+    </Load>
   );
 }
 function Prep({ b }: { b: Booking }) {
@@ -474,6 +485,22 @@ function Prep({ b }: { b: Booking }) {
     </Panel>
   );
 }
+const Answer = ({ name, label: text }: { name: string; label: string }) => (
+  <fieldset>
+    <legend className="text-sm font-medium">{text}</legend>
+    <div className="mt-2 flex gap-2">
+      {ANSWERS.map((a) => (
+        <label
+          key={a}
+          className="relative grid h-11 min-w-20 cursor-pointer place-items-center rounded-md border px-4 font-medium has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring"
+        >
+          <input type="radio" name={name} value={a} required className="sr-only" />
+          {label(a)}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
 const Scale = ({
   name,
   label: text,
@@ -557,7 +584,7 @@ function Dialog({
             <div className="space-y-4 rounded-lg bg-muted p-4">
               <DataRules />
               <Check checked={ack} onChange={setAck}>
-                I will follow these rules in this session.
+                I can solve this within the limits, and I will follow these rules.
               </Check>
             </div>
           </FormBox>
@@ -569,7 +596,7 @@ function Dialog({
           open
           onClose={onClose}
           title="Decline this session"
-          note="The learner's credits are released right away."
+          note="The professional's credits are released right away."
         >
           <FormBox
             {...box}
@@ -583,7 +610,7 @@ function Dialog({
               })
             }
           >
-            <Field label="Note for the learner (optional)">
+            <Field label="Note for the professional (optional)">
               {(p) => <Textarea {...p} name="note" maxLength={500} rows={3} />}
             </Field>
           </FormBox>
@@ -745,10 +772,10 @@ function Dialog({
         <Modal
           open
           onClose={onClose}
-          title={teaching ? "The learner didn't come" : "Your instructor didn't come"}
+          title={teaching ? "The professional didn't come" : "The student didn't come"}
           note={
             teaching
-              ? `${s?.no_show_charge_pct ?? 100}% of the credits are used. The learner can dispute this.`
+              ? `${s?.no_show_charge_pct ?? 100}% of the credits are used. They can dispute this.`
               : "LaunchPad will check and return your credits."
           }
         >
@@ -768,64 +795,16 @@ function Dialog({
           </FormBox>
         </Modal>
       );
-    case "score":
+    case "note":
       return (
-        <Modal
-          open
-          onClose={onClose}
-          title="Record the practical score"
-          note="Use the marking guide in the lesson materials. Do not paste the learner's work here."
-        >
-          <FormBox
-            {...box}
-            button="Save score"
-            onSubmit={(f) =>
-              go("record_practical_score", {
-                p_score: Number(f.score),
-                p_max: Number(f.max),
-                p_passed: f.passed === "yes",
-                p_note: f.note,
-              })
-            }
-          >
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Score">
-                {(p) => <Input {...p} name="score" type="number" min={0} max={100} required />}
-              </Field>
-              <Field label="Out of">
-                {(p) => (
-                  <Input
-                    {...p}
-                    name="max"
-                    type="number"
-                    min={1}
-                    max={100}
-                    defaultValue={20}
-                    required
-                  />
-                )}
-              </Field>
-            </div>
-            <Field label="Result">
-              {(p) => (
-                <Select {...p} name="passed">
-                  <option value="yes">Passed</option>
-                  <option value="no">Not passed yet</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Feedback for the learner">
-              {(p) => <Textarea {...p} name="note" maxLength={1000} rows={3} />}
-            </Field>
-          </FormBox>
-        </Modal>
+        <NoteDialog b={b} box={box} save={(note) => go("save_solution_note", { p_note: note })} />
       );
     case "review":
       return (
         <Modal
           open
           onClose={onClose}
-          title={teaching ? "Review this session" : "Review your session"}
+          title={teaching ? "Review this session" : "Is your problem solved?"}
           note={
             teaching ? "Only LaunchPad sees this." : "Your company only ever sees group averages."
           }
@@ -840,14 +819,25 @@ function Dialog({
                 p_after: f.after ? Number(f.after) : null,
                 p_minutes_saved: f.saved ? Number(f.saved) : null,
                 p_feedback: f.feedback,
+                p_solved: f.solved ?? null,
+                p_can_repeat: f.repeat ?? null,
               })
             }
           >
+            {!teaching && (
+              <>
+                <Answer name="solved" label="Is the problem solved?" />
+                <Answer name="repeat" label="Could you do this again without the student?" />
+                <p className="text-sm text-muted-foreground">
+                  Two yeses close the problem. Otherwise you can book a follow-up.
+                </p>
+              </>
+            )}
             <Scale
               name="rating"
               label={
                 teaching
-                  ? "How satisfied are you with teaching this session?"
+                  ? "How satisfied are you with this session?"
                   : "How useful was the session?"
               }
               ends={["not at all", "very"]}
@@ -856,7 +846,7 @@ function Dialog({
               <>
                 <Scale
                   name="before"
-                  label="Your confidence with this skill before"
+                  label="Your confidence with tools like this before"
                   ends={["none", "high"]}
                 />
                 <Scale name="after" label="Your confidence now" ends={["none", "high"]} />
@@ -881,4 +871,45 @@ function Dialog({
         </Modal>
       );
   }
+}
+
+function NoteDialog({
+  b,
+  box,
+  save,
+}: {
+  b: Booking;
+  box: { busy: boolean; onClose: () => void };
+  save: (note: Record<string, string>) => void;
+}) {
+  const q = useNote(b.id);
+  return (
+    <Modal
+      open
+      onClose={box.onClose}
+      title="Solution note"
+      note="The professional keeps this. Use made-up examples only, and leave out names, figures and anything confidential."
+    >
+      <Load q={q}>
+        {(row) => (
+          <FormBox {...box} button="Save note" onSubmit={save}>
+            {NOTE.map((x) => (
+              <Field key={x.key} label={x.optional ? `${x.label} (optional)` : x.label}>
+                {(p) => (
+                  <Textarea
+                    {...p}
+                    name={x.key}
+                    required={!x.optional}
+                    maxLength={1000}
+                    rows={x.key === "works" ? 4 : 2}
+                    defaultValue={row?.note[x.key]}
+                  />
+                )}
+              </Field>
+            ))}
+          </FormBox>
+        )}
+      </Load>
+    </Modal>
+  );
 }

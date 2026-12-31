@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { STEPS } from "@/lib/model";
 import { useMe, useModules } from "@/lib/api";
-import { Empty, Load, Page, Panel, Tags } from "@/components/kit";
+import { Empty, Load, Page, Panel } from "@/components/kit";
 import { BookingForm } from "@/components/booking";
 import { Button } from "@/components/ui/button";
 
@@ -15,66 +16,34 @@ function Detail() {
         const m = ms.find((x) => x.slug === slug && x.status === "published");
         if (!m)
           return (
-            <Page title="Module not found">
+            <Page title="Not found">
               <Empty
-                title="This module isn't available"
+                title="This isn't available"
                 action={
                   <Button asChild>
-                    <Link to="/app/catalog">See all modules</Link>
+                    <Link to="/app/catalog">See what is open</Link>
                   </Button>
                 }
               />
             </Page>
           );
-        const v = m.module_versions?.find((x) => x.is_current);
         return (
           <Page title={m.title} intro={m.summary}>
-            <Panel>
-              <div className="grid gap-8 md:grid-cols-[1.5fr_1fr]">
-                <div>
-                  <h2 className="font-semibold">You will be able to</h2>
-                  <ul className="mt-3 list-disc space-y-1.5 pl-5">
-                    {m.objectives.map((o) => (
-                      <li key={o}>{o}</li>
-                    ))}
-                  </ul>
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    You bring the task or problem. Your instructor teaches the skill that solves it,
-                    until you can do it again on your own.
-                  </p>
-                </div>
-                <dl className="space-y-4 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">Length</dt>
-                    <dd className="font-medium">
-                      {m.duration_minutes} minutes, {m.credits} credits
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Level</dt>
-                    <dd className="font-medium">{m.skill_level}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">For</dt>
-                    <dd className="font-medium">{m.audience}</dd>
-                  </div>
-                  <div>
-                    <dt className="mb-1.5 text-muted-foreground">Works with</dt>
-                    <dd>
-                      <Tags items={m.software_options} />
-                    </dd>
-                  </div>
-                  {v && (
-                    <div>
-                      <dt className="text-muted-foreground">Objectives version</dt>
-                      <dd className="font-medium">
-                        {v.version}
-                        {v.version.startsWith("0") ? ", pilot draft" : ""}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
+            <Panel title="How it works">
+              <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {STEPS.map(([t, d], i) => (
+                  <li key={t} className="border-t-2 border-primary pt-3 text-sm">
+                    <p className="font-semibold">
+                      {i + 1}. {t}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">{d}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-5 text-sm text-muted-foreground">
+                {m.duration_minutes} minutes, {m.credits} credits. A bigger problem can take more
+                than one session.
+              </p>
             </Panel>
             {me?.kind === "professional" ? (
               <BookingForm
@@ -87,7 +56,7 @@ function Detail() {
                 }}
               />
             ) : (
-              <Empty title="Sessions are booked by professionals" />
+              <Empty title="Problems are brought by professionals" />
             )}
           </Page>
         );

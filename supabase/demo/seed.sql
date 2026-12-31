@@ -16,7 +16,7 @@ begin
 
   truncate exchange.audit_log, exchange.delivery_expenses, exchange.demo_requests, exchange.notifications, exchange.incident_reports, exchange.mentorship_requests,
     exchange.compensation_entries, exchange.credit_ledger, exchange.credit_accounts, exchange.credit_purchases, exchange.session_reviews, exchange.practical_reviews,
-    exchange.assessment_attempts, exchange.data_rule_acknowledgments, exchange.booking_events, exchange.bookings, exchange.module_suggestions, exchange.custom_requests,
+    exchange.assessment_attempts, exchange.data_rule_acknowledgments, exchange.booking_events, exchange.solution_notes, exchange.bookings, exchange.module_suggestions, exchange.custom_requests,
     exchange.availability_windows, exchange.teaching_evaluations, exchange.instructor_qualifications, exchange.instructor_applications,
     exchange.organization_invites, exchange.organization_members, exchange.organizations, exchange.user_blocks, exchange.platform_admins,
     exchange.professional_profiles, exchange.eic_profiles, exchange.profiles cascade;
@@ -25,7 +25,7 @@ begin
   -- ---------- people ----------
   for r in select * from (values
     ('founder', 'professional', 'Jordan Ellis', 'LaunchPad founder', 'Runs the Exchange pilot.'),
-    ('priya', 'professional', 'Priya Raman', 'Learning and development lead, Northwind Devices', 'Coordinates digital skills learning for the R&D and operations teams.'),
+    ('priya', 'professional', 'Priya Raman', 'Learning and development lead, Northwind Devices', 'Helps the R&D and operations teams get their digital problems solved.'),
     ('daniel', 'professional', 'Daniel Osei', 'Vice President, Medical Device R&D', 'Twenty-two years building device teams, from bench engineer to vice president.'),
     ('elena', 'professional', 'Elena Vasquez', 'Director of Quality, Northwind Devices', 'Leads quality systems for two product lines and enjoys coaching first-time managers.'),
     ('marcus', 'professional', 'Marcus Hill', 'Senior Operations Manager', 'Keeps three assembly lines supplied and on schedule.'),
@@ -73,8 +73,11 @@ begin
   ) v(k, uni, major, y, ints, asp, teach, learn) where e.user_id = (id_of ->> v.k)::uuid;
 
   -- ---------- company and credits ----------
-  insert into exchange.organizations (name, industry, status, approved_software, created_by, created_at)
-  values ('Northwind Devices', 'Medical devices', 'approved', array['Microsoft Copilot', 'Excel for Microsoft 365 (Windows)', 'Claude'], (id_of ->> 'priya')::uuid, now() - interval '70 days') returning id into org;
+  insert into exchange.organizations (name, industry, status, approved_software, digital_limits, limits_set_at, created_by, created_at)
+  values ('Northwind Devices', 'Medical devices', 'approved', array['Microsoft Copilot', 'Excel for Microsoft 365 (Windows)', 'Claude'], jsonb_build_object(
+    'ai', 'Microsoft Copilot and Claude, with company accounts only. Nothing about customers, patients or unreleased products.', 'scripts', 'Only with approval', 'connections', 'No',
+    'results', 'In company Microsoft 365 folders. Nothing goes outside the company.', 'off_limits', 'Patient information, quality records and anything under audit.', 'approver', 'The IT service desk'),
+    now() - interval '69 days', (id_of ->> 'priya')::uuid, now() - interval '70 days') returning id into org;
   insert into exchange.organization_members (org_id, user_id, role, joined_at) select org, (id_of ->> k)::uuid, case when k = 'priya' then 'admin' else 'employee' end::exchange.org_role, now() - interval '68 days'
   from unnest(array['priya', 'daniel', 'elena', 'marcus', 'ruth', 'tom']) k;
   update exchange.organization_members set credit_limit = 8 where org_id = org and user_id = (id_of ->> 'tom')::uuid;
@@ -93,7 +96,7 @@ begin
     case k when 'maya' then array[ai] when 'andre' then array[xl] else array[ai, xl] end, 'approved', 'Welcome to the pilot.', (id_of ->> 'founder')::uuid, now() - interval '66 days', now() - interval '70 days'
   from unnest(array['maya', 'andre', 'sofia']) k;
   insert into exchange.instructor_applications (user_id, motivation, experience, module_ids, created_at) values ((id_of ->> 'leah')::uuid,
-    'I explain my spreadsheets to new lab assistants every term, and I would like to do that for people outside the lab.', 'Three years as a lab assistant, and I run a short Excel evening for my department.', array[xl], now() - interval '1 day');
+    'I fix spreadsheets for new lab assistants every term and show them how, and I would like to do that for people outside the lab.', 'Three years as a lab assistant, and I run a short Excel evening for my department.', array[xl], now() - interval '1 day');
   update exchange.instructor_applications set rules_version = '2026-12-draft', rules_agreed_at = created_at;
   insert into exchange.instructor_resumes (user_id, file_name, content_base64, uploaded_at) select user_id, 'sample-resume.pdf', exchange_app.sample_resume(), created_at from exchange.instructor_applications;
   insert into exchange.instructor_projects (user_id, title, summary, link, sort) select (id_of ->> k)::uuid, t, w, l, n2 from (values
@@ -105,19 +108,19 @@ begin
     ('leah', 'Three years of lab readings', 'I cleaned readings kept by nine different people into one table, wrote down the rules I used, and built the charts our lab now shows visitors.', 'https://example.com/fictional-lab-readings', 1),
     ('leah', 'Department Excel evening', 'A one-hour evening where people bring a boring task and leave with a faster way to do it. I have run it five times.', '', 2)) v(k, t, w, l, n2);
   insert into exchange.teaching_approaches (user_id, module_id, title, approach) select (id_of ->> k)::uuid, m, t, w from (values
-    ('maya', ai, 'Turning rough notes into a clear update', 'Good for status updates, meeting summaries and long emails. You describe the kind of update you write, we build a prompt for it on made-up notes, and you check the result line by line. You leave with a prompt you can use every week.'),
-    ('andre', xl, 'Turning weekly files into one report that refreshes', 'Good if you copy and paste the same files every week or month. We combine practice files shaped like yours, you add a new one, and you press refresh yourself. Then you repeat it from the start without my help.'),
-    ('sofia', xl, 'Cleaning up a messy export so you can trust it', 'Good for exports with mixed dates, blanks and duplicates. You name what usually goes wrong, and I teach you the steps that fix it and how to check the totals. You then clean a second file alone.'),
-    ('sofia', ai, 'Getting reliable answers from a long document', 'Good for policies, manuals and reports. I teach you how to ask narrow questions and check each answer against the page. You practice on a fictional policy, then write your own questions.'),
-    ('leah', xl, 'Fixing data that many people typed in', 'Good for shared lists and logs. You describe the mess in general terms, and I teach the fixes that match it on a practice file. You leave with a short checklist and do the last round yourself.')) v(k, m, t, w);
+    ('maya', ai, 'Turning rough notes into a clear update', 'Good for status updates, meeting summaries and long emails. I build a prompt around the update you need, test it on made-up notes, and show you why it works and where it can go wrong.'),
+    ('andre', xl, 'Turning weekly files into one report that refreshes', 'Good if you copy and paste the same files every week or month. I build a report that picks up new files by itself, then show you each step so you can change it when your files change.'),
+    ('sofia', xl, 'Cleaning up a messy export so you can trust it', 'Good for exports with mixed dates, blanks and duplicates. You tell me what usually goes wrong. I build the steps that fix it, with a check on the totals, and show you how to add your own.'),
+    ('sofia', ai, 'Getting reliable answers from a long document', 'Good for policies, manuals and reports. I set up questions that make the tool quote the page it used, and show you how to check each answer and write new ones.'),
+    ('leah', xl, 'Fixing data that many people typed in', 'Good for shared lists and logs. You describe the mess in general terms. I build the fixes on a made-up list shaped like yours, and show you how to run them again.')) v(k, m, t, w);
   insert into exchange.instructor_qualifications (user_id, module_id, version_id, status, test_score, rubric_score, verified_by, verified_at) values
     ((id_of ->> 'maya')::uuid, ai, aiv, 'qualified', 100, 91, (id_of ->> 'founder')::uuid, now() - interval '60 days'),
     ((id_of ->> 'andre')::uuid, xl, xlv, 'qualified', 92, 84, (id_of ->> 'founder')::uuid, now() - interval '60 days'),
     ((id_of ->> 'sofia')::uuid, xl, xlv, 'qualified', 92, 81, (id_of ->> 'founder')::uuid, now() - interval '58 days'),
     ((id_of ->> 'sofia')::uuid, ai, aiv, 'pending_review', 92, null, null, null);
   insert into exchange.teaching_evaluations (instructor_id, module_id, evaluator_id, scores, percent, notes, created_at)
-  select (id_of ->> k)::uuid, m, (id_of ->> 'founder')::uuid, '{"Data protection":4,"Accuracy":3,"Clear explanation":4,"Demonstration":3}', p, t, now() - interval '60 days' from (values
-    ('maya', ai, 91, 'Clear and calm. Leave a little more quiet time during practice.'), ('andre', xl, 84, 'Strong demonstration. Name each step before clicking.'), ('sofia', xl, 81, 'Good coaching questions. Keep an eye on the closing five minutes.')) v(k, m, p, t);
+  select (id_of ->> k)::uuid, m, (id_of ->> 'founder')::uuid, '{"Data rules":4,"Accuracy":3,"Solving it":4,"Teaching how":3}', p, t, now() - interval '60 days' from (values
+    ('maya', ai, 91, 'Solved it within every limit. Ask one more question before you start building.'), ('andre', xl, 84, 'Strong solution. Say why you chose each tool as you go.'), ('sofia', xl, 81, 'Good questions at the start. Leave more time for handing it over.')) v(k, m, p, t);
   insert into exchange.availability_windows (user_id, purpose, starts_at, ends_at)
   select (id_of ->> v.k)::uuid, v.p::exchange.availability_purpose, today + make_interval(days => d, hours => v.h), today + make_interval(days => d, hours => v.h + v.len)
   from (values ('maya', 'teaching', 12, 6, 0), ('andre', 'teaching', 10, 5, 0), ('sofia', 'teaching', 15, 5, 1), ('daniel', 'mentoring', 16, 2, 1), ('elena', 'mentoring', 12, 1, 0), ('marcus', 'mentoring', 8, 2, 2)) v(k, p, h, len, skip),
@@ -125,14 +128,14 @@ begin
 
   -- ---------- sessions: days from today, hour, learner, instructor, module, outcome ----------
   for r in select * from (values
-    (-52, 13, 'daniel', 'maya', 'ai', 'completed', 'paid', 5, 2, 4, 45, 'Practical from the first minute. I saved the prompt template and used it the next day.'),
-    (-48, 11, 'marcus', 'andre', 'xl', 'completed', 'paid', 5, 2, 5, 60, 'Clear steps, and my own hands on the keyboard the whole time.'),
-    (-40, 16, 'elena', 'sofia', 'xl', 'completed', 'paid', 4, 3, 4, 30, 'Very useful. I would have liked five more minutes on checking the totals.'),
+    (-52, 13, 'daniel', 'maya', 'ai', 'completed', 'paid', 5, 2, 4, 45, 'Practical from the first minute. I used it on my real notes the next day.'),
+    (-48, 11, 'marcus', 'andre', 'xl', 'completed', 'paid', 5, 2, 5, 60, 'It works, and I understand every step well enough to change it.'),
+    (-40, 16, 'elena', 'sofia', 'xl', 'completed', 'paid', 4, 3, 4, 30, 'Very useful. One of my exports still needs a fix, so I will book again.'),
     (-33, 14, 'tom', 'maya', 'ai', 'completed', 'paid', 5, 3, 5, 40, 'The review checklist alone was worth the hour.'),
     (-26, 12, 'ruth', 'andre', 'xl', 'completed', 'approved', 4, 3, 5, 90, 'Finally a refresh button instead of an afternoon of copy and paste.'),
-    (-19, 13, 'marcus', 'maya', 'ai', 'completed', 'approved', 4, 2, 4, 25, 'Good pace. Helpful examples from operations.'),
+    (-19, 13, 'marcus', 'maya', 'ai', 'completed', 'approved', 4, 2, 4, 25, 'They asked good questions before starting.'),
     (-12, 16, 'daniel', 'sofia', 'xl', 'completed', 'estimated', 5, 2, 4, 35, 'Patient and well prepared.'),
-    (-6, 13, 'tom', 'andre', 'xl', 'no_show_learner', 'estimated', null, null, null, null, 'Learner did not join.'),
+    (-6, 13, 'tom', 'andre', 'xl', 'no_show_learner', 'estimated', null, null, null, null, 'The professional did not join.'),
     (-2, 14, 'elena', 'maya', 'ai', 'delivered', 'estimated', null, null, null, null, ''),
     (-1, 11, 'ruth', 'maya', 'ai', 'disputed', 'estimated', null, null, null, null, 'The call dropped after 25 minutes and we could not reconnect.'),
     (3, 14, 'daniel', 'maya', 'ai', 'confirmed', 'estimated', null, null, null, null, ''),
@@ -142,9 +145,12 @@ begin
     n := n + 1; at := today + make_interval(days => r.d, hours => r.h);
     -- keep sample sessions on weekdays
     if extract(isodow from at) = 6 then at := at - interval '1 day' * case when r.d < 0 then 1 else -2 end; elsif extract(isodow from at) = 7 then at := at + interval '1 day' * case when r.d < 0 then -2 else 1 end; end if;
-    insert into exchange.bookings (org_id, learner_id, instructor_id, module_id, version_id, title, software, level, objective, starts_at, ends_at, credits, status, needs_resolution, meeting_url, status_note, settlement_no, delivered_at, closed_at, created_at)
+    insert into exchange.bookings (org_id, learner_id, instructor_id, module_id, version_id, title, software, level, objective, problem, limits, starts_at, ends_at, credits, status, needs_resolution, meeting_url, status_note, settlement_no, delivered_at, closed_at, created_at)
     select org, (id_of ->> r.learner)::uuid, (id_of ->> r.teacher)::uuid, m.id, case r.m when 'ai' then aiv else xlv end, m.title, case r.m when 'ai' then 'Microsoft Copilot' else 'Excel for Microsoft 365 (Windows)' end, 'beginner',
       case r.m when 'ai' then 'I rewrite rough meeting notes into a weekly update, and it takes me an hour.' else 'I copy five weekly files into one report by hand.' end,
+      case r.m when 'ai' then jsonb_build_object('today', 'Every Friday I read my notes twice and type the update from scratch.', 'result', 'A clear one-page draft I can check and send in ten minutes.', 'users', 'My leadership team', 'costly', 'A wrong date or an invented decision')
+        else jsonb_build_object('today', 'Each Monday I open five files and paste them under each other.', 'result', 'One report that picks up the new files and has totals I can trust.', 'users', 'The operations review', 'costly', 'A missing file that nobody notices') end,
+      (select digital_limits || jsonb_build_object('programs', approved_software, 'extra', '') from exchange.organizations where id = org),
       at, at + interval '60 minutes', 2, r.st::exchange.booking_status, r.st = 'disputed', case when r.st <> 'requested' then 'https://meet.example.com/fictional-session-' || n end,
       case when r.st in ('no_show_learner', 'disputed') then r.words else '' end, case when r.st in ('completed', 'no_show_learner') then 1 else 0 end,
       case when r.st in ('completed', 'delivered') then at + interval '65 minutes' end, case when r.st in ('completed', 'no_show_learner') then at + interval '1 day' end, at - interval '6 days'
@@ -157,23 +163,31 @@ begin
       insert into exchange.credit_ledger (org_id, kind, amount, booking_id, idempotency_key, note, created_at) select org, 'redeem', 2, b, 'booking:' || b || ':1:redeem', title, at + interval '1 day' from exchange.bookings where id = b;
       insert into exchange.booking_events (booking_id, actor_id, event, created_at) values (b, (id_of ->> r.teacher)::uuid, case r.st when 'completed' then 'completed' else 'learner absent' end, at + interval '65 minutes');
     end if;
+    if r.st in ('completed', 'delivered') then
+      insert into exchange.solution_notes (booking_id, note, updated_at) values (b, case r.m when 'ai' then jsonb_build_object(
+        'problem', 'A weekly update takes an hour to write from rough notes.', 'used', 'A saved prompt in Microsoft Copilot, because the company allows it and it needs nothing installed.',
+        'works', 'Paste the notes under the prompt. It sorts them into decisions, risks and next steps, and marks anything unclear with a question instead of guessing.',
+        'change', 'Edit the list of headings in the prompt to change the sections.', 'checked', 'I ran it on three sets of made-up notes and compared every date and name with the notes.',
+        'watch', 'The wording changes each time. Check dates, names and decisions against your notes before sending.', 'ask_it', '')
+      else jsonb_build_object(
+        'problem', 'Five weekly files are pasted into one report by hand.', 'used', 'Power Query in Excel, because it is already part of the Excel the company allows and needs no macros.',
+        'works', 'Put the files in one folder and press Refresh All. Excel stacks them, cleans the dates and updates the summary.',
+        'change', 'Open Queries and Connections, choose the query, and edit the step you want to change.', 'checked', 'I used five made-up files and added a sixth. The row counts and totals matched.',
+        'watch', 'A renamed column stops the refresh. Check the file count at the top of the report first.', 'ask_it', '') end, at + interval '55 minutes');
+    end if;
     if r.pay is not null then
       insert into exchange.compensation_entries (instructor_id, booking_id, kind, minutes, rate_cents, amount_cents, status, note, approved_at, paid_at, payment_reference, created_at)
       select (id_of ->> r.teacher)::uuid, b, 'teaching', 60, 2000, 2000, r.pay::exchange.pay_status, title, case when r.pay in ('approved', 'paid') then at + interval '3 days' end,
         case when r.pay = 'paid' then at + interval '7 days' end, case when r.pay = 'paid' then 'DEMO-PAY-' || n end, least(at, now()) from exchange.bookings where id = b;
     end if;
     if r.rating is not null then
-      insert into exchange.session_reviews (booking_id, author_id, author_role, rating, confidence_before, confidence_after, minutes_saved_weekly, feedback, created_at) values
-        (b, (id_of ->> r.learner)::uuid, 'learner', r.rating, r.before, r.after, r.saved, r.words, at + interval '1 day'),
-        (b, (id_of ->> r.teacher)::uuid, 'instructor', 5, null, null, null, 'Engaged learner.', at + interval '2 hours');
-      insert into exchange.assessment_attempts (user_id, assessment_id, booking_id, answers, score, max_score, percent, passed, created_at)
-      select (id_of ->> r.learner)::uuid, a.id, b, '{}', s.got, s.total, round(100.0 * s.got / s.total), 100.0 * s.got / s.total >= a.pass_percent, case a.kind when 'pre' then at - interval '1 day' else at + interval '3 hours' end
-      from exchange.assessments a cross join lateral (select t.total, case a.kind when 'pre' then greatest(1, t.total / 2 - n % 2) else greatest(1, t.total - n % 3) end as got from (select count(*)::int as total from exchange.assessment_questions x where x.assessment_id = a.id) t) s
-      where a.version_id = case r.m when 'ai' then aiv else xlv end and a.kind in ('pre', 'post') and s.total > 0;
+      insert into exchange.session_reviews (booking_id, author_id, author_role, rating, confidence_before, confidence_after, minutes_saved_weekly, feedback, solved, can_repeat, created_at) values
+        (b, (id_of ->> r.learner)::uuid, 'learner', r.rating, r.before, r.after, r.saved, r.words, case when r.rating = 4 and r.learner = 'elena' then 'partly' else 'yes' end, case when r.after < 4 then 'partly' else 'yes' end, at + interval '1 day'),
+        (b, (id_of ->> r.teacher)::uuid, 'instructor', 5, null, null, null, 'Clear about what a good result looks like.', null, null, at + interval '2 hours');
     end if;
   end loop;
   insert into exchange.compensation_entries (instructor_id, booking_id, kind, minutes, rate_cents, amount_cents, status, note, created_at)
-  select (id_of ->> 'maya')::uuid, id, 'preparation', 30, 2000, 1000, 'estimated', 'Adapted the operations examples', now() - interval '3 days' from exchange.bookings where instructor_id = (id_of ->> 'maya')::uuid and status = 'delivered' limit 1;
+  select (id_of ->> 'maya')::uuid, id, 'preparation', 30, 2000, 1000, 'estimated', 'Read the problem and built made-up notes', now() - interval '3 days' from exchange.bookings where instructor_id = (id_of ->> 'maya')::uuid and status = 'delivered' limit 1;
 
   -- ---------- requests, conversations, operations ----------
   insert into exchange.custom_requests (user_id, org_id, skill, software, level, process, outcome, status, instructor_id, credits, review_note, created_at) values
@@ -191,7 +205,7 @@ begin
   delete from exchange.notifications;
   insert into exchange.notifications (user_id, title, body, link, created_at)
   select (id_of ->> k)::uuid, t, x, l, now() - interval '5 hours' from (values
-    ('maya', 'New session request', 'AI for Everyday Workplace Productivity', '/app/sessions'), ('daniel', 'Career conversation request', 'Presenting to executives', '/app/mentoring'),
+    ('maya', 'A professional brought you a problem', 'AI for Everyday Workplace Productivity', '/app/sessions'), ('daniel', 'Career conversation request', 'Presenting to executives', '/app/mentoring'),
     ('priya', 'Order received', 'LaunchPad will send an invoice for your Founding Corporate Pilot order.', '/app/company'), ('founder', 'A session needs a decision', 'AI for Everyday Workplace Productivity', '/admin/sessions')) v(k, t, x, l);
   return n || ' fictional sessions ready';
 end $$;

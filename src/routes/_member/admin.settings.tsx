@@ -28,7 +28,7 @@ const GROUPS: [string, string, Line[]][] = [
     "Money",
     "New rates apply to sessions and preparation logged from now on.",
     [
-      ["instructor_rate_cents", "Teaching pay per hour ($)", "", 0, 1000],
+      ["instructor_rate_cents", "Session pay per hour ($)", "", 0, 1000],
       ["preparation_rate_cents", "Preparation pay per hour ($)", "", 0, 1000],
       [
         "admin_cost_per_session_cents",
@@ -41,11 +41,11 @@ const GROUPS: [string, string, Line[]][] = [
   ],
   [
     "Booking and cancellation",
-    "Learners see these before they book.",
+    "Professionals see these before they book.",
     [
       ["cancel_free_hours", "Free cancellation until (hours before)", "", 0, 336],
       ["late_cancel_charge_pct", "Credits used after a late cancellation (%)", "", 0, 100],
-      ["no_show_charge_pct", "Credits used when the learner is absent (%)", "", 0, 100],
+      ["no_show_charge_pct", "Credits used when the professional is absent (%)", "", 0, 100],
       ["min_notice_hours", "Shortest notice for a booking (hours)", "", 0, 336],
       ["max_advance_days", "Furthest ahead someone can book (days)", "", 1, 365],
       ["auto_complete_hours", "Close a session without a review after (hours)", "", 1, 720],
@@ -57,7 +57,7 @@ const GROUPS: [string, string, Line[]][] = [
     [
       ["retain_notifications_days", "Keep notifications (days)", "", 30, 3650],
       ["retain_leads_days", "Keep closed inquiries (days)", "", 30, 3650],
-      ["retain_free_text_days", "Keep learning goals and messages (days)", "", 30, 3650],
+      ["retain_free_text_days", "Keep problems, solution notes and messages (days)", "", 30, 3650],
     ],
   ],
 ];

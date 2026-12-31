@@ -140,7 +140,7 @@ function Auth() {
                     [
                       "eic",
                       "Student or early-career",
-                      "Teach digital skills and meet professionals",
+                      "Solve digital problems and meet professionals",
                     ],
                   ] as const
                 ).map(([v, t, d]) => (

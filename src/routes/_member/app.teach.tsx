@@ -43,14 +43,14 @@ function Teach() {
   );
   if (me!.kind !== "eic")
     return (
-      <Page title="Teaching">
-        <Empty title="Teaching is open to students and early-career members" />
+      <Page title="My expertise">
+        <Empty title="This is open to students and early-career members" />
       </Page>
     );
   return (
     <Page
-      title="Teaching"
-      intro="Teach professionals a skill that solves their task, so they can do it again without you."
+      title="My expertise"
+      intro="Solve professionals' problems with digital tools, then teach them how you did it."
     >
       <Load q={app}>
         {(a) => (
@@ -79,7 +79,7 @@ function Apply({ a }: { a: App | null }) {
   const s = useShowcase();
   const [agreed, setAgreed] = useState(false);
   const send = useAction(async (f: FormData) => {
-    if (!s.approaches.length) throw new Error("Choose at least one module to teach.");
+    if (!s.approaches.length) throw new Error("Choose at least one area.");
     const file = f.get("resume") as File | null;
     if (!demo && file && file.size > 3_000_000)
       throw new Error("That file is too large. Please use a PDF under 3 MB.");
@@ -95,7 +95,7 @@ function Apply({ a }: { a: App | null }) {
   }, "Application sent.");
   return (
     <Panel
-      title={a ? "Apply again" : "Apply to teach"}
+      title={a ? "Apply again" : "Apply to solve problems"}
       note={
         a?.review_note
           ? `Note from LaunchPad: ${a.review_note}`
@@ -127,7 +127,7 @@ function Apply({ a }: { a: App | null }) {
         <Load q={mods}>
           {(ms) => <ShowcaseFields modules={ms.filter((m) => m.status === "published")} s={s} />}
         </Load>
-        <Field label="Why do you want to teach on Exchange?">
+        <Field label="Why do you want to solve problems on Exchange?">
           {(p) => (
             <Textarea
               {...p}
@@ -140,7 +140,7 @@ function Apply({ a }: { a: App | null }) {
             />
           )}
         </Field>
-        <Field label="What have you done with these tools, and have you taught or tutored before?">
+        <Field label="What have you done with these tools, and have you shown others how?">
           {(p) => (
             <Textarea
               {...p}
@@ -156,7 +156,7 @@ function Apply({ a }: { a: App | null }) {
         <div className="space-y-4 rounded-lg bg-muted p-4">
           <DataRules />
           <Check checked={agreed} onChange={setAgreed}>
-            I will follow these rules whenever I teach.
+            I will follow these rules in every session.
           </Check>
         </div>
         <Busy type="submit" busy={send.isPending} disabled={!agreed}>
@@ -191,8 +191,8 @@ function EditShowcase({
   );
   return (
     <Panel
-      title="Edit skills and projects"
-      note="Changes show right away. A module you add opens for booking once you pass its test and practice lesson."
+      title="Edit expertise and projects"
+      note="Changes show right away. An area you add opens for booking once you pass its test and practice session."
     >
       <form
         className="space-y-8"
@@ -269,7 +269,7 @@ function Qualify({ me }: { me: Me }) {
                 note="Only you and LaunchPad can see these."
                 action={
                   <Button variant="outline" onClick={() => setEdit(true)}>
-                    Edit skills and projects
+                    Edit expertise and projects
                   </Button>
                 }
               >
@@ -296,7 +296,7 @@ function Qualify({ me }: { me: Me }) {
         </Panel>
       )}
       {!!evals.data?.length && (
-        <Panel title="Practice lesson feedback">
+        <Panel title="Practice session feedback">
           <ul className="space-y-4">
             {evals.data.map((e) => (
               <li key={e.id}>
@@ -332,9 +332,9 @@ function ModuleCard({
   );
   const attempts = useAttempts();
   const steps: [string, boolean][] = [
-    ["Say what skill you teach", !!mine],
+    ["Say what you solve well", !!mine],
     ["Pass the qualification test", ["pending_review", "qualified"].includes(q?.status ?? "")],
-    ["Pass the written exercises and teach a scored practice lesson", q?.status === "qualified"],
+    ["Pass a scored practice session", q?.status === "qualified"],
   ];
   return (
     <Panel
@@ -354,7 +354,7 @@ function ModuleCard({
       </ol>
       <div className="mb-6 grid gap-6 text-sm md:grid-cols-2">
         <div>
-          <h3 className="font-medium">Your skill</h3>
+          <h3 className="font-medium">What you solve</h3>
           {mine ? (
             <>
               <p className="mt-1 font-medium">{mine.title}</p>
@@ -362,17 +362,15 @@ function ModuleCard({
             </>
           ) : (
             <>
-              <p className="mt-1 text-muted-foreground">
-                You haven't said what you would teach here.
-              </p>
+              <p className="mt-1 text-muted-foreground">You haven't said what you solve here.</p>
               <Button size="sm" variant="outline" className="mt-2" onClick={onEdit}>
-                Add your skill
+                Add it
               </Button>
             </>
           )}
         </div>
         <div>
-          <h3 className="font-medium">By the end, the professional can</h3>
+          <h3 className="font-medium">Problems like</h3>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {m.objectives.map((o) => (
               <li key={o}>{o}</li>
@@ -405,7 +403,7 @@ function ModuleCard({
       </Load>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" aria-expanded={show} onClick={() => setShow(!show)}>
-          {show ? "Hide the prep kit" : "Show the prep kit"}
+          {show ? "Hide the reference" : "Show the reference"}
         </Button>
         {q?.status === "qualified" && (
           <Button asChild variant="outline">

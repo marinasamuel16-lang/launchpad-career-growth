@@ -5,7 +5,7 @@ export const LEGAL: Record<string, Doc> = {
   terms: {
     title: "Terms of service",
     intro:
-      "How LaunchPad Exchange works between LaunchPad, companies, professionals and instructors.",
+      "How LaunchPad Exchange works between LaunchPad, companies, professionals and student instructors.",
     sections: [
       [
         "Accounts",
@@ -13,7 +13,7 @@ export const LEGAL: Record<string, Doc> = {
       ],
       [
         "Credits",
-        "Companies buy prepaid learning credits by invoice. One credit is 30 minutes of standard teaching. Credits are held when a session is requested and used when it is completed. [Legal review: expiry, refunds, taxes.]",
+        "Companies buy prepaid credits by invoice, after the company's digital limits are agreed. One credit is 30 minutes of a session. Credits are held when a session is requested and used when it is completed. [Legal review: expiry, refunds, taxes.]",
       ],
       [
         "Cancellations",
@@ -21,7 +21,7 @@ export const LEGAL: Record<string, Doc> = {
       ],
       [
         "What Exchange is not",
-        "Exchange teaches skills. Instructors do not carry out company work, and career conversations are not professional advice.",
+        "Instructors solve a problem on made-up data and teach how they did it. The professional applies it to the real work. Instructors do not carry out company work, and career conversations are not professional advice.",
       ],
       ["Liability, disputes and governing law", "[To be written by counsel.]"],
     ],
@@ -32,7 +32,7 @@ export const LEGAL: Record<string, Doc> = {
     sections: [
       [
         "What we collect",
-        "Account details, profile details you choose to add, bookings, assessment scores, reviews, messages with career conversation requests, and instructor pay records.",
+        "Account details, profile details you choose to add, bookings, the problems you describe, your company's digital limits, solution notes, assessment scores, reviews, messages with career conversation requests, and instructor pay records.",
       ],
       [
         "What we do not collect",
@@ -58,15 +58,15 @@ export const LEGAL: Record<string, Doc> = {
   },
   "instructor-agreement": {
     title: "Instructor agreement",
-    intro: "The working relationship between LaunchPad and people who teach.",
+    intro: "The working relationship between LaunchPad and students who solve problems.",
     sections: [
       [
-        "Teaching",
-        "Instructors teach only modules they are qualified for, cover each module's learning objectives in their own way and use fictional data.",
+        "Sessions",
+        "Instructors accept only problems they believe they can solve, stay within the company's digital limits, use fictional data and teach the professional how they did it. [Legal review: how this fits the rule that instructors do not do company work.]",
       ],
       [
         "Pay",
-        "Teaching is recorded at the hourly rate shown in the instructor's account. Preparation is logged separately and paid once approved. Estimates are not a promise of payment.",
+        "Session time is recorded at the hourly rate shown in the instructor's account. Preparation is logged separately and paid once approved. Estimates are not a promise of payment.",
       ],
       [
         "Confidentiality",

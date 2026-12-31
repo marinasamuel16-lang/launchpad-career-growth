@@ -44,10 +44,10 @@ function menu(me: Me, admin: boolean): Item[] {
       ["/admin/companies", "Companies"],
       ["/admin/credits", "Credits and invoices"],
       ["/admin/people", "People"],
-      ["/admin/instructors", "Instructors"],
+      ["/admin/instructors", "Students"],
       ["/admin/sessions", "Sessions"],
-      ["/admin/pay", "Instructor pay"],
-      ["/admin/modules", "Modules"],
+      ["/admin/pay", "Student pay"],
+      ["/admin/modules", "Expertise areas"],
       ["/admin/requests", "Requests"],
       ["/admin/incidents", "Incidents"],
       ["/admin/leads", "Pilot inquiries"],
@@ -58,12 +58,12 @@ function menu(me: Me, admin: boolean): Item[] {
     return [
       ["/app", "Home"],
       ["/app/sessions", "Sessions"],
-      ["/app/teach", "Teaching"],
+      ["/app/teach", "My expertise"],
       ...(me.instructor === "approved"
         ? ([
             ["/app/availability", "Availability"],
             ["/app/earnings", "Earnings"],
-            ["/app/requests", "Custom requests"],
+            ["/app/requests", "Other problems"],
           ] as Item[])
         : []),
       ["/app/mentoring", "Career conversations"],
@@ -71,9 +71,9 @@ function menu(me: Me, admin: boolean): Item[] {
     ];
   return [
     ["/app", "Home"],
-    ["/app/catalog", "Learn"],
+    ["/app/catalog", "Bring a problem"],
     ["/app/sessions", "Sessions"],
-    ["/app/requests", "Custom requests"],
+    ["/app/requests", "Other problems"],
     ["/app/mentoring", "Mentoring"],
     ["/app/company", me.org?.role === "admin" || !me.org ? "Company" : "My company"],
     ["/app/profile", "Profile"],

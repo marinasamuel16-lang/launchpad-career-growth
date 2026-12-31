@@ -95,14 +95,16 @@ test("a professional books, and the credits are held", async () => {
   const p = await as("daniel");
   const start = balance();
   await go(p, "/app/catalog");
-  await p.getByRole("link", { name: /See details and book.*AI/ }).click();
+  await p.getByRole("link", { name: /Bring a problem.*AI/ }).click();
   await p.getByText("Turning rough notes into a clear update").waitFor();
   assert.equal(await p.getByText("Lab notes to weekly update").count(), 0);
+  await p.getByText("Patient information, quality records").waitFor();
   await p.getByRole("radio", { name: /Maya Chen/ }).check();
-  await p.getByLabel("Software you will practice in").selectOption("Microsoft Copilot");
-  await p
-    .getByLabel("What task or problem do you want to solve?")
-    .fill("I rewrite rough notes into a weekly update.");
+  await p.getByLabel("Which program do you mainly use for this?").selectOption("Microsoft Copilot");
+  await p.getByLabel(/What is slow/).fill("I rewrite rough notes into a weekly update.");
+  await p.getByLabel(/How is it done today/).fill("By hand, every Friday.");
+  await p.getByLabel(/What would a good result/).fill("A one-page draft in ten minutes.");
+  await p.getByLabel(/These limits are right/).check();
   const send = p.getByRole("button", { name: "Request session" });
   assert.ok(await send.isDisabled());
   await p.getByRole("group", { name: "Day" }).getByRole("button").nth(4).click();
@@ -115,7 +117,7 @@ test("a professional books, and the credits are held", async () => {
   await send.click();
   await p.waitForURL(/\/app\/sessions\/[0-9a-f-]{36}/);
   session = p.url().split("/").pop();
-  await p.getByText("Waiting for your instructor").waitFor();
+  await p.getByRole("heading", { name: "Waiting for the student" }).waitFor();
   const [a, r] = start.split("/").map(Number);
   assert.deepEqual(balance().split("/").map(Number).slice(0, 2), [a - 2, r + 2]);
 });
@@ -123,10 +125,12 @@ test("the instructor accepts, both agree on a new time", async () => {
   const m = await as("maya"),
     d = await as("daniel");
   await go(m, `/app/sessions/${session}`);
+  await m.getByText("A one-page draft in ten minutes.").waitFor();
+  await m.getByText("Patient information, quality records").waitFor();
   await press(m, "Accept");
   await dialog(m).getByLabel("Video meeting link").fill("https://meet.example.com/browser-test");
   await dialog(m)
-    .getByLabel(/I will follow these rules/)
+    .getByLabel(/I can solve this within the limits/)
     .check();
   await press(m, "Accept session", dialog(m));
   await m.getByRole("button", { name: "Propose a new time" }).waitFor();
@@ -150,65 +154,76 @@ test("the instructor accepts, both agree on a new time", async () => {
   await m.getByRole("button", { name: "Propose a new time" }).waitFor();
   assert.notEqual(sql(`select starts_at from bookings where id='${session}'`), before);
 });
-test("learning: pre-check, completion, materials, knowledge check and review", async () => {
+test("solving: the note comes first, then two answers close the problem", async () => {
   const m = await as("maya"),
     d = await as("daniel");
-  await go(d, `/app/sessions/${session}`);
-  await press(d, /Start.*Pre-session/);
-  await dialog(d).locator("fieldset").first().waitFor();
-  for (const f of await dialog(d).locator("fieldset").all())
-    await f.getByRole("radio").first().check();
-  await dialog(d).locator("button[type=submit]").click();
-  await dialog(d)
-    .getByText(/of 8 correct/)
-    .waitFor();
   sql(
     `update bookings set starts_at=now()-interval '70 minutes', ends_at=now()-interval '10 minutes' where id='${session}'`,
   );
   await go(m, `/app/sessions/${session}`);
   await press(m, "We completed the session");
-  await m.getByText("Awaiting review", { exact: true }).first().waitFor();
-  await go(d, `/app/sessions/${session}`);
-  await d
-    .getByText(/service desk report/)
+  await m
+    .getByText(/Fill in the solution note first/)
     .first()
     .waitFor();
-  await d.getByRole("button", { name: /^Read.*Hands-on/ }).click();
-  await dialog(d).locator(".prose-lp h1, .prose-lp h2").first().waitFor();
-  await d.keyboard.press("Escape");
-  const [file] = await Promise.all([
-    d.waitForEvent("download"),
-    d.getByRole("button", { name: /^Download.*presentation/i }).click(),
-  ]);
-  assert.match(file.suggestedFilename(), /\.pdf$/);
-  await press(d, /Start.*Post-session/);
-  await dialog(d).locator("fieldset").first().waitFor();
-  for (const f of await dialog(d).locator("fieldset").all())
-    await f.getByRole("radio").nth(1).check();
-  await dialog(d).locator("button[type=submit]").click();
-  await dialog(d)
-    .getByText(/of 10 correct/)
-    .waitFor();
-  await d.keyboard.press("Escape");
-  await press(d, "Leave a review");
-  for (const [name, n] of [
-    ["rating", 4],
-    ["before", 1],
-    ["after", 3],
+  await press(m, "Write the note");
+  const box = dialog(m);
+  for (const [name, text] of [
+    ["problem", "A weekly update takes an hour."],
+    ["used", "A saved prompt in Copilot, because it is allowed."],
+    ["works", "Paste the notes under the prompt."],
+    ["change", "Edit the headings."],
+    ["checked", "Three sets of made-up notes."],
+    ["watch", "Check every date."],
   ])
-    await dialog(d)
+    await box.locator(`[name=${name}]`).fill(text);
+  await press(m, "Save note", box);
+  await m.getByText("Paste the notes under the prompt.").waitFor();
+  await press(m, "We completed the session");
+  await m.getByText("Awaiting review", { exact: true }).first().waitFor();
+  await go(d, `/app/sessions/${session}`);
+  await d.getByText("A saved prompt in Copilot, because it is allowed.").waitFor();
+  await press(d, "Copy note");
+  assert.match(await d.evaluate(() => navigator.clipboard.readText()), /Check every date/);
+  await press(d, "Answer and finish");
+  const pick = (name, n) =>
+    dialog(d)
       .locator("label")
       .filter({ has: d.locator(`input[name=${name}]`) })
       .nth(n)
       .click();
+  for (const [name, n] of [
+    ["solved", 0],
+    ["repeat", 0],
+    ["rating", 4],
+    ["before", 1],
+    ["after", 3],
+  ])
+    await pick(name, n);
   await dialog(d)
     .getByLabel(/What went well/)
     .fill("Practical and patient.");
   await press(d, "Send review", dialog(d));
-  await d.getByText("Completed", { exact: true }).first().waitFor();
+  await d.getByRole("heading", { name: "Problem closed" }).waitFor();
   assert.equal(sql(`select status from bookings where id='${session}'`), "completed");
   await go(m, `/app/sessions/${session}`);
   await m.getByText("Practical and patient.").waitFor();
+});
+test("a company sets its digital limits, and employees and LaunchPad see them", async () => {
+  const p = await as("priya"),
+    e = await as("elena"),
+    f = await as("founder");
+  await go(p, "/app/company");
+  await p.getByLabel(/connect one program/).selectOption("Not confirmed");
+  await p.getByLabel(/Who approves anything/).fill("The digital tools group");
+  await press(p, "Save digital limits");
+  await said(p, "Digital limits saved");
+  await go(e, "/app/company");
+  await e.getByText("The digital tools group").waitFor();
+  await e.getByText("Not confirmed, so not allowed").waitFor();
+  await go(f, "/admin/companies");
+  await press(f, "Limits");
+  assert.equal(await f.getByLabel(/Who approves anything/).inputValue(), "The digital tools group");
 });
 test("company administrator orders credits, founder invoices and adds them", async () => {
   const p = await as("priya"),
@@ -244,6 +259,7 @@ test("invitations, reports and company privacy", async () => {
   await guest.goto(link, { waitUntil: "networkidle" });
   await guest.getByRole("heading", { name: /Join Northwind Devices/ }).waitFor();
   await press(p, "Reports");
+  await p.getByText("Problem solved").waitFor();
   await p.getByText("Satisfaction").waitFor();
   const [csv] = await Promise.all([p.waitForEvent("download"), press(p, "Download CSV")]);
   assert.match(csv.suggestedFilename(), /\.csv$/);
@@ -281,12 +297,14 @@ test("custom request: submit, match, book", async () => {
   const d = await as("elena"),
     f = await as("founder");
   await go(d, "/app/requests");
-  await press(d, "New request");
+  await press(d, "New problem");
   const box = dialog(d);
-  await box.getByLabel("What skill would you like to learn?").fill("Trend charts in Excel");
-  await box.getByLabel(/What software is approved/).fill("Excel for Microsoft 365 (Windows)");
-  await box.getByLabel(/repetitive process/).fill("I redraw the same monthly chart by hand.");
-  await box.getByLabel(/do independently/).fill("Build a chart that updates itself.");
+  await box.getByLabel("Give the problem a short name").fill("Trend charts in Excel");
+  await box
+    .getByLabel(/Which program do you mainly/)
+    .selectOption("Excel for Microsoft 365 (Windows)");
+  await box.getByLabel(/What is slow/).fill("I redraw the same monthly chart by hand.");
+  await box.getByLabel(/What would a good result/).fill("Build a chart that updates itself.");
   await box.getByLabel(/no confidential information/).check();
   await press(d, "Send request", box);
   await said(d, "Request sent");
@@ -298,6 +316,8 @@ test("custom request: submit, match, book", async () => {
   await said(f, "Saved");
   await go(d, "/app/requests");
   await press(d, "Book for 2 credits");
+  await d.getByLabel(/How is it done today/).fill("Once a month, by hand.");
+  await d.getByLabel(/These limits are right/).check();
   await d
     .getByRole("group", { name: /Times on/ })
     .getByRole("button")
@@ -315,17 +335,17 @@ test("a student applies with projects and a plan, and the founder reviews both",
   const n = await as("noah"),
     f = await as("founder");
   await go(n, "/app/teach");
-  await n.getByRole("heading", { name: "Apply to teach" }).waitFor();
+  await n.getByRole("heading", { name: "Apply to solve problems" }).waitFor();
   await n.getByLabel("Project 1 name").fill("Food pantry stock list");
   await n.getByLabel(/What did you do/).fill("I built a list that warns us before we run out.");
   await n.getByRole("checkbox", { name: /Excel/ }).check();
-  await n.getByLabel("What skill would you teach?").fill("Knowing before you run out");
+  await n.getByLabel("What do you solve well?").fill("Knowing before you run out");
   await n
-    .getByLabel(/What problems does it solve/)
+    .getByLabel(/Which problems do you take on/)
     .fill("I show my stock list, then we build one for a task like yours.");
   await n.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
   await n.getByLabel(/What have you done/).fill("I have trained six new volunteers.");
-  await n.getByLabel(/whenever I teach/).check();
+  await n.getByLabel(/in every session/).check();
   await press(n, "Send application");
   await n.getByText("Your application is being reviewed").waitFor();
   await go(f, "/admin/instructors");
@@ -339,16 +359,16 @@ test("a student applies with projects and a plan, and the founder reviews both",
   await go(n, "/app/teach");
   await n.getByRole("heading", { name: "Your projects" }).waitFor();
   await n.getByText("Knowing before you run out").first().waitFor();
-  await press(n, "Edit skills and projects");
-  await n.getByLabel("What skill would you teach?").fill("Keeping any list current");
+  await press(n, "Edit expertise and projects");
+  await n.getByLabel("What do you solve well?").fill("Keeping any list current");
   await press(n, "Save");
   await n.getByText("Keeping any list current").first().waitFor();
 });
-test("founder: score a lesson, settle a dispute, approve and record pay, change a rate", async () => {
+test("founder: score a practice session, settle a dispute, approve and record pay, change a rate", async () => {
   const f = await as("founder");
   await go(f, "/admin/instructors");
   await press(f, "Qualifications");
-  await press(f, "Score lesson");
+  await press(f, "Score session");
   for (const s of await dialog(f).locator("select").all()) {
     const name = await s.getAttribute("name");
     await s.selectOption(
@@ -394,7 +414,7 @@ test("founder: score a lesson, settle a dispute, approve and record pay, change 
     "1",
   );
   await go(f, "/admin/settings");
-  await f.getByLabel("Teaching pay per hour ($)").fill("22.5");
+  await f.getByLabel("Session pay per hour ($)").fill("22.5");
   await press(f, "Save");
   await said(f, "Settings saved");
   assert.equal(sql("select instructor_rate_cents from platform_settings"), "2250");
@@ -434,8 +454,8 @@ test("registration and onboarding for a student, on a phone", liveOnly, async ()
     await press(p, "Save and continue");
     await p.getByRole("heading", { name: "Hello, Riley" }).waitFor();
     await p.getByRole("button", { name: "Open menu" }).click();
-    await p.getByRole("link", { name: "Teaching", exact: true }).click();
-    await p.getByRole("heading", { name: "Apply to teach" }).waitFor();
+    await p.getByRole("link", { name: "My expertise", exact: true }).click();
+    await p.getByRole("heading", { name: "Apply to solve problems" }).waitFor();
     await p.getByLabel("Your resume").setInputFiles({
       name: "riley.pdf",
       mimeType: "application/pdf",
@@ -444,11 +464,11 @@ test("registration and onboarding for a student, on a phone", liveOnly, async ()
     await p.getByLabel("Project 1 name").fill("Study planner");
     await p.getByLabel(/What did you do/).fill("I built a planner my classmates now use.");
     await p.getByRole("checkbox", { name: /Excel/ }).check();
-    await p.getByLabel("What skill would you teach?").fill("Plan a week in ten minutes");
+    await p.getByLabel("What do you solve well?").fill("Plan a week in ten minutes");
     await p
-      .getByLabel(/What problems does it solve/)
+      .getByLabel(/Which problems do you take on/)
       .fill("I show my planner, then we build one for a task like yours.");
-    await p.getByLabel(/whenever I teach/).check();
+    await p.getByLabel(/in every session/).check();
     await p.getByLabel(/Why do you want/).fill("I like helping people learn useful tools.");
     await p.getByLabel(/What have you done/).fill("I have tutored other students for a year.");
     await press(p, "Send application");

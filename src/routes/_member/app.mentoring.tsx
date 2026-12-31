@@ -153,7 +153,7 @@ function Student({ me }: { me: Me }) {
   return (
     <Page
       title="Career conversations"
-      intro="Ask an experienced professional for 30 minutes on careers, leadership, interviewing or their industry. Separate from teaching, and always voluntary for them."
+      intro="Ask an experienced professional for 30 minutes on careers, leadership, interviewing or their industry. Separate from sessions, and always voluntary for them."
     >
       <Tabs
         value={tab}

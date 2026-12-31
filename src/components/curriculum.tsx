@@ -75,7 +75,7 @@ export function Materials({ version, emptyText }: { version: string; emptyText?:
                       <p className="font-medium">{m.title}</p>
                       <p className="text-sm text-muted-foreground">
                         {label(m.kind)}
-                        {m.audience === "instructor" ? ", instructors only" : ""}
+                        {m.audience === "instructor" ? ", students only" : ""}
                       </p>
                     </div>
                     {readable ? (
@@ -219,7 +219,7 @@ function Take({ a, booking, onClose }: { a: Assessment; booking?: string; onClos
           : a.instructions ||
             (a.pass_percent > 0
               ? `You need ${a.pass_percent}% to pass.`
-              : "There is no pass mark. This helps your instructor start at the right level.")
+              : "There is no pass mark. This helps the student start at the right level.")
       }
     >
       <Load q={q}>
@@ -247,9 +247,9 @@ function Take({ a, booking, onClose }: { a: Assessment; booking?: string; onClos
                 {a.kind === "qualification" && (
                   <p className="mt-1 text-sm">
                     {result.passed
-                      ? "You passed the test. LaunchPad will now arrange your written exercises and a scored practice lesson."
+                      ? "You passed the test. LaunchPad will now arrange your scored practice session."
                       : result.missed_required
-                        ? "You missed a data-protection question that every instructor must get right. Review the material. You can try again in 7 days."
+                        ? "You missed a data-protection question that every student must get right. Review the material. You can try again in 7 days."
                         : "Review the material. You can try again in 7 days."}
                   </p>
                 )}

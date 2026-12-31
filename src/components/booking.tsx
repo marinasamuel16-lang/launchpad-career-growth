@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { db } from "@/integrations/supabase/client";
 import { rpc, useAction, useMe, useRows, useRpc, useSettings } from "@/lib/api";
 import { plural, when } from "@/lib/format";
+import { PROBLEM } from "@/lib/model";
+import { LimitFacts } from "@/components/limits";
 import { Busy, Check, DataRules, Empty, Facts, Field, Load, Panel, Select } from "@/components/kit";
 import { SlotPicker } from "@/components/slots";
 import { Button } from "@/components/ui/button";
@@ -29,7 +31,13 @@ export type Target = {
   minutes: number;
   software: string[];
   module?: string;
-  request?: { id: string; instructor: string; software: string; level: string; objective: string };
+  request?: {
+    id: string;
+    instructor: string;
+    software: string;
+    level: string;
+    problem: Record<string, string>;
+  };
 };
 
 export function BookingForm({ target: t }: { target: Target }) {
@@ -43,10 +51,14 @@ export function BookingForm({ target: t }: { target: Target }) {
   );
   const people = useRpc<Instructor[]>("module_instructors", { p_module: t.module }, !!t.module);
   const [who, setWho] = useState(t.request?.instructor ?? "");
-  const [software, setSoftware] = useState(t.request?.software ?? "");
+  const [software, setSoftware] = useState(
+    org?.approved_software.includes(t.request?.software ?? "") ? t.request!.software : "",
+  );
   const [level, setLevel] = useState(t.request?.level ?? "beginner");
-  const [objective, setObjective] = useState(t.request?.objective ?? "");
-  const task = objective.trim().length >= 10;
+  const [problem, setProblem] = useState<Record<string, string>>(t.request?.problem ?? {});
+  const told = PROBLEM.every((q) => q.optional || (problem[q.key] ?? "").trim().length >= 5);
+  const [extra, setExtra] = useState("");
+  const [limitsOk, setLimitsOk] = useState(false);
   const [slot, setSlot] = useState<string | null>(null);
   const [ack, setAck] = useState(false);
   const key = useRef(crypto.randomUUID());
@@ -60,11 +72,13 @@ export function BookingForm({ target: t }: { target: Target }) {
         p_start: slot,
         p_software: software,
         p_level: level,
-        p_objective: objective,
+        p_problem: problem,
+        p_extra_limit: extra,
+        p_limits_confirmed: limitsOk,
         p_acknowledged: ack,
         p_client_key: key.current,
       }),
-    "Request sent. Your credits are held until the instructor answers.",
+    "Request sent. Your credits are held until the student answers.",
     (id) => navigate({ to: "/app/sessions/$id", params: { id: id as string } }),
   );
 
@@ -97,32 +111,66 @@ export function BookingForm({ target: t }: { target: Target }) {
           : "Ask your company administrator to add more."}
       </Empty>
     );
-  // Offer the company's approved tools that suit this module, then the rest of the company's list.
-  const both = t.software.filter((s) =>
-    org.approved_software.some(
-      (o) => o.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(o.toLowerCase()),
-    ),
-  );
-  const tools = [
-    ...new Set(
-      both.length ? both : org.approved_software.length ? org.approved_software : t.software,
-    ),
-  ];
+  if (!org.limits_set_at)
+    return (
+      <Empty
+        title="Your company's digital limits come first"
+        action={
+          org.role === "admin" ? (
+            <Button asChild>
+              <Link to="/app/company">Set the limits</Link>
+            </Button>
+          ) : undefined
+        }
+      >
+        A student can only design a solution once they know which tools are allowed.
+        {org.role !== "admin" && " Ask your company administrator to set them."}
+      </Empty>
+    );
+  // The company's programs that suit this kind of problem come first, then the rest of its list.
+  const suits = (o: string) =>
+    t.software.some(
+      (s) => o.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(o.toLowerCase()),
+    );
+  const tools = [...org.approved_software].sort((a, b) => Number(suits(b)) - Number(suits(a)));
+  const steps = t.request
+    ? ["Your problem", "Digital limits", "Pick a time", "Confirm"]
+    : ["Your problem", "Digital limits", "Choose a student", "Pick a time", "Confirm"];
+  const step = (name: string) => `${steps.indexOf(name) + 1}. ${name}`;
+  const needs = [
+    !told && "your problem",
+    !software && "a program",
+    !limitsOk && "your digital limits",
+    !who && "a student",
+    !slot && "a time",
+    !ack && "the data-sharing rules",
+  ].filter(Boolean);
   return (
     <div className="space-y-6">
-      <Panel title={t.request ? "1. Confirm your setup" : "1. Describe your task"}>
+      <Panel
+        title={step("Your problem")}
+        note="Describe it in general terms. Leave out company data, names, customers and anything confidential."
+      >
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Software you will practice in" hint="Use what your company has approved.">
-            {(p) => (
-              <Select {...p} value={software} onChange={(e) => setSoftware(e.target.value)}>
-                <option value="">Choose one</option>
-                {[...new Set([...(t.request ? [t.request.software] : []), ...tools])].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Field label="Your level">
+          {PROBLEM.map((q) => (
+            <Field
+              key={q.key}
+              label={q.ask}
+              hint={q.hint}
+              className={q.key === "slow" ? "sm:col-span-2" : undefined}
+            >
+              {(p) => (
+                <Textarea
+                  {...p}
+                  rows={q.key === "slow" ? 3 : 2}
+                  maxLength={1000}
+                  value={problem[q.key] ?? ""}
+                  onChange={(e) => setProblem({ ...problem, [q.key]: e.target.value })}
+                />
+              )}
+            </Field>
+          ))}
+          <Field label="How comfortable are you with tools like this?">
             {(p) => (
               <Select {...p} value={level} onChange={(e) => setLevel(e.target.value)}>
                 <option value="beginner">Beginner</option>
@@ -131,33 +179,52 @@ export function BookingForm({ target: t }: { target: Target }) {
               </Select>
             )}
           </Field>
-          <Field
-            label="What task or problem do you want to solve?"
-            hint="Your lesson is built around this. Describe it in general terms, such as “I combine five weekly files by hand.” Leave out company data, names, customers and anything confidential."
-            className="sm:col-span-2"
-          >
+        </div>
+      </Panel>
+      <Panel
+        title={step("Digital limits")}
+        note={`Set by ${org.name}. The solution is designed to fit these, and the student reads them before accepting.`}
+      >
+        <LimitFacts programs={org.approved_software} limits={org.limits} />
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          <Field label="Which program do you mainly use for this?">
+            {(p) => (
+              <Select {...p} value={software} onChange={(e) => setSoftware(e.target.value)}>
+                <option value="">Choose one</option>
+                {tools.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Anything else off limits for this problem? (optional)">
             {(p) => (
               <Textarea
                 {...p}
-                rows={3}
+                rows={2}
                 maxLength={1000}
-                value={objective}
-                onChange={(e) => setObjective(e.target.value)}
+                value={extra}
+                onChange={(e) => setExtra(e.target.value)}
               />
             )}
           </Field>
         </div>
+        <div className="mt-5">
+          <Check checked={limitsOk} onChange={setLimitsOk}>
+            These limits are right for this problem.
+          </Check>
+        </div>
       </Panel>
       {!t.request && (
         <Panel
-          title="2. Choose your instructor"
-          note="Pick someone who teaches the skill your task needs."
+          title={step("Choose a student")}
+          note="Pick someone who solves this kind of problem. They accept only what they believe they can solve."
         >
           <Load q={people}>
             {(ps) =>
               ps.length === 0 ? (
-                <Empty title="No instructors are open for this module yet">
-                  New instructors are being reviewed. Please check back soon.
+                <Empty title="No students are open for this yet">
+                  New students are being reviewed. Please check back soon.
                 </Empty>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
@@ -191,7 +258,7 @@ export function BookingForm({ target: t }: { target: Target }) {
                           )}
                           <span className="tnum mt-2 block text-sm text-muted-foreground">
                             {p.reviews > 0
-                              ? `Rated ${p.rating} of 5 by ${plural(p.reviews, "learner")}`
+                              ? `Rated ${p.rating} of 5 by ${plural(p.reviews, "professional")}`
                               : "New on Exchange"}
                           </span>
                         </span>
@@ -204,7 +271,7 @@ export function BookingForm({ target: t }: { target: Target }) {
           </Load>
         </Panel>
       )}
-      <Panel title={t.request ? "2. Pick a time" : "3. Pick a time"}>
+      <Panel title={step("Pick a time")}>
         {who ? (
           <SlotPicker
             person={who}
@@ -214,14 +281,14 @@ export function BookingForm({ target: t }: { target: Target }) {
             onPick={setSlot}
           />
         ) : (
-          <p className="text-muted-foreground">Choose an instructor to see open times.</p>
+          <p className="text-muted-foreground">Choose a student to see open times.</p>
         )}
       </Panel>
-      <Panel title={t.request ? "3. Confirm" : "4. Confirm"}>
+      <Panel title={step("Confirm")}>
         <Facts
           items={[
-            ["Session", t.title],
-            ["Your task", objective.trim() || "Not described yet"],
+            ["Kind of problem", t.title],
+            ["Your problem", problem.slow?.trim() || "Not described yet"],
             ["Time", slot ? when(slot) : "Not chosen yet"],
             ["Credits", `${t.credits} of ${available} available`],
             [
@@ -241,25 +308,13 @@ export function BookingForm({ target: t }: { target: Target }) {
         <Busy
           size="lg"
           busy={book.isPending}
-          disabled={!who || !software || !task || !slot || !ack}
+          disabled={needs.length > 0}
           onClick={() => book.mutate()}
         >
           Request session
         </Busy>
-        {(!who || !software || !task || !slot || !ack) && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Still needed:{" "}
-            {[
-              !task && "your task",
-              !software && "your software",
-              !who && "an instructor",
-              !slot && "a time",
-              !ack && "the data-sharing rules",
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            .
-          </p>
+        {needs.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">Still needed: {needs.join(", ")}.</p>
         )}
       </Panel>
     </div>

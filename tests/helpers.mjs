@@ -78,6 +78,27 @@ export const application = (module) => ({
   p_resume_name: "resume.pdf",
   p_resume: PDF,
 });
+export const LIMITS = {
+  ai: "Claude with a company account",
+  scripts: "Only with approval",
+  connections: "No",
+  results: "Company folders only",
+  off_limits: "Customer records",
+  approver: "Not confirmed",
+};
+export const NOTE = {
+  problem: "Updates take an hour",
+  used: "A saved prompt, because Claude is allowed",
+  works: "Paste the notes and read the draft",
+  change: "Edit the headings",
+  checked: "Three sets of made-up notes",
+  watch: "Check dates against your notes",
+};
+export const PROBLEM = {
+  slow: "I rewrite notes into an update",
+  today: "By hand every Friday",
+  result: "A one-page draft in ten minutes",
+};
 /** A company with credits, two employees, an admin, a qualified instructor and the founder. */
 export async function world() {
   const [founder, boss, ann, bob, tess, sam] = await Promise.all([
@@ -106,6 +127,11 @@ export async function world() {
     p_amount_cents: 50000,
     p_invoice: "INV-" + org.slice(0, 8),
   });
+  await refuses(
+    founder.rpc("admin_update_purchase", { p_purchase: purchase, p_action: "allocate" }),
+    /digital limits before adding credits/,
+  );
+  await boss.rpc("set_digital_limits", { p_org: org, p_software: ["Claude"], p_limits: LIMITS });
   await founder.rpc("admin_update_purchase", { p_purchase: purchase, p_action: "allocate" });
   const module = sql("select id from modules where slug='ai-workplace-productivity'");
   await tess.rpc("apply_to_teach", {
@@ -136,7 +162,9 @@ export async function world() {
       p_start: at,
       p_software: "Claude",
       p_level: "beginner",
-      p_objective: "Learn to write prompts",
+      p_problem: PROBLEM,
+      p_extra_limit: "",
+      p_limits_confirmed: true,
       p_acknowledged: true,
       p_client_key: crypto.randomUUID(),
       ...extra,

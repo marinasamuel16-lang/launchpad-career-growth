@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { db } from "@/integrations/supabase/client";
 import { rows, rpc, useAction, type Module, type Settings } from "@/lib/api";
+import { STEPS } from "@/lib/model";
 import { money } from "@/lib/format";
 import { Site } from "@/components/site";
 import { Busy, Field, Select } from "@/components/kit";
@@ -86,11 +87,11 @@ function ExchangeFigure() {
   );
   return (
     <figure className="rounded-xl border border-white/15 bg-white/6 p-5 sm:p-7">
-      <Card who="Maya, biomedical engineering student" role="Qualified to teach AI productivity" />
+      <Card who="Maya, biomedical engineering student" role="Good at solving problems with AI" />
       <div className="my-5 space-y-5">
         <Lane
-          title="Teaches a 60-minute skills session"
-          text="Paid with company learning credits"
+          title="Solves Daniel's problem and teaches how"
+          text="A 60-minute session, paid with company credits"
         />
         <Lane
           flip
@@ -100,7 +101,7 @@ function ExchangeFigure() {
       </div>
       <Card
         who="Daniel, VP of Medical Device R&D"
-        role="Learning to use his company's approved AI tool"
+        role="Spends every Friday rewriting notes into an update"
       />
       <figcaption className="mt-4 text-sm text-white/60">Example with fictional people.</figcaption>
     </figure>
@@ -133,7 +134,7 @@ function Landing() {
                 className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
               >
                 <Link to="/auth" search={{ mode: "signup", as: "eic" }}>
-                  Apply to teach
+                  Apply to solve problems
                 </Link>
               </Button>
             </div>
@@ -143,8 +144,8 @@ function Landing() {
       </section>
 
       <Section
-        title="For companies: practical digital skills, taught one to one"
-        intro="Your people learn from someone who uses these tools every day, at their own level, and leave able to do the task themselves."
+        title="For companies: digital problems solved, and the know-how kept"
+        intro="Your people bring what slows them down. Someone who uses these tools every day solves it, then teaches them how, so they can do it again."
       >
         <Points
           items={[
@@ -153,16 +154,16 @@ function Landing() {
               "Buy one balance for the whole team, decide who can use it, and see every credit bought, held and spent.",
             ],
             [
-              "Clear learning objectives",
-              "Every module says what your people will be able to do. Each lesson starts from a task they need to solve, with a check before and after.",
+              "Real problems, not courses",
+              "Every session starts from something an employee finds slow or frustrating. It closes when they say it is solved and that they could do it again.",
             ],
             [
-              "Your approved software",
-              "List the tools your company allows. Employees choose from those when they book.",
+              "Your digital limits come first",
+              "Which tools, AI and automation you allow is settled in our agreement, before any credits are added. Every solution is designed to fit.",
             ],
             [
               "Reports without surveillance",
-              "See participation and overall learning results. Individual opinions stay anonymous.",
+              "See who takes part, and how many problems were solved overall. Individual opinions stay anonymous.",
             ],
           ]}
         />
@@ -170,21 +171,7 @@ function Landing() {
 
       <Section id="how" title="How the exchange works">
         <ol className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["Your company buys credits", "One credit is 30 minutes. A standard hour uses two."],
-            [
-              "An employee books",
-              "They describe a task or problem in general terms, then pick an instructor who teaches that skill and a time.",
-            ],
-            [
-              "They learn by doing",
-              "The instructor teaches the skill on a similar, fictional case. The employee does the work, in their own approved environment, until they can repeat it.",
-            ],
-            [
-              "The network opens",
-              "Professionals who choose to can offer career conversations to any student in the network.",
-            ],
-          ].map(([t, d], i) => (
+          {STEPS.map(([t, d], i) => (
             <li key={t} className="border-t-2 border-primary pt-4">
               <span className="tnum text-sm font-medium text-primary">Step {i + 1}</span>
               <p className="mt-1 text-lg font-semibold">{t}</p>
@@ -196,12 +183,12 @@ function Landing() {
 
       <Section
         id="modules"
-        title="Two modules at launch"
-        intro="Each one is a 60-minute live session with exercises, take-home guides and an independent skills test."
+        title="What our students solve"
+        intro="We are starting with two areas of expertise. If your problem does not fit either one, describe it and we will look for the right student."
       >
         {modules.length === 0 ? (
           <p className="text-muted-foreground">
-            The module list could not be loaded. Please refresh the page.
+            The list could not be loaded. Please refresh the page.
           </p>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
@@ -209,10 +196,11 @@ function Landing() {
               <article key={m.id} className="rounded-xl border bg-card p-6 sm:p-8">
                 <h3 className="text-2xl font-semibold leading-tight">{m.title}</h3>
                 <p className="tnum mt-2 text-sm text-muted-foreground">
-                  {m.duration_minutes} minutes, {m.credits} credits. {m.skill_level}.
+                  {m.duration_minutes} minutes, {m.credits} credits.
                 </p>
                 <p className="mt-4">{m.summary}</p>
-                <ul className="mt-5 space-y-2 border-t pt-5 text-[0.95rem]">
+                <p className="mt-5 border-t pt-5 font-medium">Problems like</p>
+                <ul className="mt-3 space-y-2 text-[0.95rem]">
                   {m.objectives.map((o) => (
                     <li key={o} className="flex gap-3">
                       <span aria-hidden className="mt-2.5 h-px w-3 shrink-0 bg-primary" />
@@ -228,14 +216,14 @@ function Landing() {
 
       <Section
         title="Fictional data only, by design"
-        intro="Teaching a skill does not require seeing your work. Exchange is built so that confidential information has no place to go."
+        intro="The student solves the problem on made-up data with the same shape, and your employee applies it to the real work. Exchange is built so that confidential information has no place to go."
       >
         <Points
           items={[
             ["No uploads", "There is no way to send a company file through Exchange."],
             [
               "No access or screen sharing",
-              "Employees never share their screen or give anyone access to company systems. Only the instructor demonstrates.",
+              "Employees never share their screen or give anyone access to company systems. Only the student shows a screen.",
             ],
             ["No recordings", "Sessions are not recorded or transcribed."],
             [
@@ -272,7 +260,7 @@ function Landing() {
               <h3 className="text-lg font-semibold">{p.name}</h3>
               <p className="text-2xl font-semibold">{money(p.price_cents, true)}</p>
               <p className="text-muted-foreground">
-                {p.credits} credits, {p.credits / 2} hours of teaching
+                {p.credits} credits, {p.credits / 2} hours of sessions
               </p>
               <a
                 href="#contact"
@@ -288,28 +276,28 @@ function Landing() {
       <Section
         id="teach"
         title="For students and early-career talent"
-        intro="You already have skills that experienced people want. Teach them, get paid, and meet the people you hope to work with."
+        intro="You solve digital problems that slow experienced people down. Show them how you did it, get paid, and meet the people you hope to work with."
       >
         <Points
           items={[
             [
-              "Paid teaching",
-              `${settings ? `Instructors earn ${money(settings.instructor_rate_cents, true)} for each hour taught.` : "Instructors are paid for each hour taught."} Required preparation is logged and approved separately.`,
+              "Paid sessions",
+              `${settings ? `You earn ${money(settings.instructor_rate_cents, true)} for each hour of sessions.` : "You are paid for each hour of sessions."} Required preparation is logged and approved separately.`,
             ],
             [
-              "Your way of teaching",
-              "A module gives you the learning objectives. The professional brings a task, and you teach the skill that solves it in your own way. You pass a test and a practice lesson before you teach a module.",
+              "Your way of working",
+              "There is no script. You choose the problems you can solve and the approach, within the company's limits. First we review your resume and projects, and you pass a test and a scored practice session.",
             ],
             [
               "A professional network",
-              "Request career conversations with professionals who have chosen to offer them, whether or not you have taught them.",
+              "Request career conversations with professionals who have chosen to offer them, whether or not you have worked with them.",
             ],
           ]}
         />
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg">
             <Link to="/auth" search={{ mode: "signup", as: "eic" }}>
-              Apply to teach
+              Apply to solve problems
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
@@ -324,24 +312,24 @@ function Landing() {
         <div className="divide-y border-y">
           {[
             [
-              "Who are the instructors?",
-              "University students and early-career professionals. LaunchPad reviews each person's resume and projects. Instructors must then pass a test and a scored practice lesson for every module they teach.",
+              "Who are the students?",
+              "University students and early-career professionals. LaunchPad reviews each person's resume and projects. They must then pass a test and a scored practice session in every area they work in.",
             ],
             [
-              "Which AI tools do you cover?",
-              "Sessions can be tailored to ChatGPT, Claude or Microsoft Copilot. Employees use the tool your company has approved, and nobody needs to buy an account.",
+              "What if we don't allow AI or automation?",
+              "Then the solution won't use them. Most problems can be solved another way with the tools you do allow. Some can't, and the student will say so before accepting.",
             ],
             [
               "What happens if someone cancels?",
-              `Cancelling is free until ${settings?.cancel_free_hours ?? 24} hours before the session. After that, part of the credits are used because the instructor has set the time aside.`,
+              `Cancelling is free until ${settings?.cancel_free_hours ?? 24} hours before the session. After that, part of the credits are used because the student has set the time aside.`,
             ],
             [
               "Can we ask for something not on the list?",
-              "Yes. Employees can describe a skill they want, without any confidential detail. We review the request and match it with a qualified instructor.",
+              "Yes. Employees can describe any digital problem, without confidential detail. We read it and look for the right student.",
             ],
             [
               "Do our employees have to become mentors?",
-              "No. Career conversations are entirely optional, free, and separate from learning sessions.",
+              "No. Career conversations are entirely optional, free, and separate from paid sessions.",
             ],
             [
               "Where do sessions take place?",

@@ -17,14 +17,14 @@ export function useShowcase(start?: Showcase) {
   const [approaches, setApproaches] = useState<Approach[]>(start?.approaches ?? []);
   return { projects, setProjects, approaches, setApproaches };
 }
-/** What a student has built and how they would teach each module. The same fields serve the application and later edits. */
+/** What a student has built and which problems they solve. The same fields serve the application and later edits. */
 export function ShowcaseFields({
   modules,
   locked = [],
   s,
 }: {
   modules: Module[];
-  /** Modules the person already teaches or asked for, which cannot be unticked here. */
+  /** Areas the person already works in or asked for, which cannot be unticked here. */
   locked?: string[];
   s: ReturnType<typeof useShowcase>;
 }) {
@@ -102,10 +102,10 @@ export function ShowcaseFields({
         )}
       </fieldset>
       <fieldset className="space-y-4">
-        <legend className="font-medium">Skills you would teach</legend>
+        <legend className="font-medium">What you are good at</legend>
         <p className="text-sm text-muted-foreground">
-          Each lesson starts with a professional's own task or problem. You teach the skill that
-          solves it, in your own way, until they can do it again without you.
+          Professionals bring problems from their work. You solve them with digital tools their
+          company allows, in your own way, then teach how you did it.
         </p>
         {modules.map((m) => {
           const a = s.approaches.find((x) => x.module_id === m.id);
@@ -130,7 +130,7 @@ export function ShowcaseFields({
               {a && (
                 <>
                   <div className="text-sm">
-                    <p className="text-muted-foreground">By the end, the professional can:</p>
+                    <p className="text-muted-foreground">Problems like:</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5">
                       {m.objectives.map((o) => (
                         <li key={o}>{o}</li>
@@ -138,7 +138,7 @@ export function ShowcaseFields({
                     </ul>
                   </div>
                   <Field
-                    label="What skill would you teach?"
+                    label="What do you solve well?"
                     hint="For example: Turning weekly files into a report that refreshes"
                   >
                     {(f) => (
@@ -153,8 +153,8 @@ export function ShowcaseFields({
                     )}
                   </Field>
                   <Field
-                    label="What problems does it solve, and how would you teach it?"
-                    hint="Professionals read this when they choose an instructor."
+                    label="Which problems do you take on, and how do you work?"
+                    hint="Professionals read this when they choose a student."
                   >
                     {(f) => (
                       <Textarea

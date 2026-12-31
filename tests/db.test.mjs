@@ -2,6 +2,9 @@ import test, { before, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
   application,
+  LIMITS,
+  NOTE,
+  PROBLEM,
   world,
   person,
   refuses,
@@ -219,6 +222,7 @@ describe("credits and bookings", () => {
       /10 minutes/,
     );
     past(id);
+    await w.tess.rpc("save_solution_note", { p_booking: id, p_note: NOTE });
     await w.tess.rpc("report_session", { p_booking: id, p_outcome: "delivered", p_note: "" });
     await w.ann.rpc("submit_review", {
       p_booking: id,
@@ -227,6 +231,8 @@ describe("credits and bookings", () => {
       p_after: 4,
       p_minutes_saved: 30,
       p_feedback: "Clear and patient.",
+      p_solved: "yes",
+      p_can_repeat: "yes",
     });
     assert.equal(status(id), "completed");
     assert.equal(balance(w.org).redeemed, before.redeemed + 2);
@@ -238,6 +244,8 @@ describe("credits and bookings", () => {
         p_after: 4,
         p_minutes_saved: 30,
         p_feedback: "",
+        p_solved: "yes",
+        p_can_repeat: "yes",
       }),
       /already reviewed/,
     );
@@ -275,6 +283,71 @@ describe("credits and bookings", () => {
       ),
       "2000",
     );
+  });
+  test("digital limits: only the company sets them, all are answered, and a problem keeps its copy", async () => {
+    const set = (who, limits, software = ["Claude"]) =>
+      who.rpc("set_digital_limits", { p_org: w.org, p_software: software, p_limits: limits });
+    await refuses(set(w.ann, LIMITS), /administrator/);
+    await refuses(set(w.tess, LIMITS), /administrator/);
+    await refuses(set(w.boss, { ...LIMITS, ai: " " }), /Answer every question/);
+    await refuses(set(w.boss, LIMITS, []), /at least one program/);
+    await refuses(w.book(w.ann, hours(53), { p_limits_confirmed: false }), /confirm your company/);
+    await refuses(w.book(w.ann, hours(53), { p_software: "Banned tool" }), /your company allows/);
+    await refuses(
+      w.book(w.ann, hours(53), { p_problem: { slow: "Slow", today: "By hand" } }),
+      /good result looks like/,
+    );
+    const id = await w.book(w.ann, hours(53), { p_extra_limit: "Nothing about the audit" });
+    await set(w.boss, { ...LIMITS, scripts: "No" });
+    const seen = (await w.tess.c.from("bookings").select("objective,problem,limits").eq("id", id))
+      .data[0];
+    assert.equal(seen.objective, PROBLEM.slow);
+    assert.equal(seen.problem.result, PROBLEM.result);
+    assert.deepEqual(seen.limits.programs, ["Claude"]);
+    assert.equal(seen.limits.scripts, "Only with approval");
+    assert.equal(seen.limits.extra, "Nothing about the audit");
+    assert.equal((await w.ann.rpc("whoami")).org.limits.scripts, "No");
+    await w.ann.rpc("cancel_booking", { p_booking: id, p_reason: "" });
+  });
+  test("a problem closes with a note and two answers, and leaves with the person's words", async () => {
+    const id = await w.book(w.ann, hours(55));
+    const note = (who, n = NOTE) => who.rpc("save_solution_note", { p_booking: id, p_note: n });
+    await refuses(note(w.tess), /can't be changed/);
+    await w.accept(id);
+    past(id, 300);
+    const deliver = () =>
+      w.tess.rpc("report_session", { p_booking: id, p_outcome: "delivered", p_note: "" });
+    await refuses(deliver(), /solution note first/);
+    await refuses(note(w.ann), /can't be changed/);
+    await refuses(note(w.tess, { ...NOTE, watch: "" }), /every part/);
+    await note(w.tess);
+    await deliver();
+    const read = async (who) =>
+      (await who.c.from("solution_notes").select("note").eq("booking_id", id)).data;
+    assert.equal((await read(w.ann))[0].note.used, NOTE.used);
+    assert.equal((await read(w.bob)).length, 0);
+    assert.equal((await read(w.boss)).length, 0);
+    assert.ok(
+      (await w.ann.c.from("solution_notes").update({ note: {} }).eq("booking_id", id)).error,
+    );
+    const close = (solved, again) =>
+      w.ann.rpc("submit_review", {
+        p_booking: id,
+        p_rating: 4,
+        p_before: null,
+        p_after: null,
+        p_minutes_saved: null,
+        p_feedback: "",
+        p_solved: solved,
+        p_can_repeat: again,
+      });
+    await refuses(close(null, "yes"), /whether the problem is solved/);
+    await refuses(close("maybe", "yes"), /whether the problem is solved/);
+    await close("partly", "no");
+    assert.equal(status(id), "completed");
+    sql(`update bookings set objective='' where id='${id}'`);
+    assert.equal(sql(`select problem::text||limits::text from bookings where id='${id}'`), "{}{}");
+    assert.equal(sql(`select count(*) from solution_notes where booking_id='${id}'`), "0");
   });
   test("the same click sent twice makes one booking", async () => {
     const key = crypto.randomUUID(),
@@ -437,6 +510,7 @@ describe("credits and bookings", () => {
     const e = await w.book(w.ann, hours(76));
     await w.accept(e);
     past(e, 100);
+    await w.tess.rpc("save_solution_note", { p_booking: e, p_note: NOTE });
     await w.tess.rpc("report_session", { p_booking: e, p_outcome: "delivered", p_note: "" });
     sql(`update bookings set delivered_at=now()-interval '80 hours' where id='${e}'`);
     await w.bob.rpc("housekeeping");
@@ -473,7 +547,7 @@ describe("credits and bookings", () => {
 });
 
 describe("instructors, curriculum and assessments", () => {
-  test("only an administrator can qualify an instructor, after the test and a scored lesson", async () => {
+  test("only an administrator can qualify an instructor, after the test and a scored practice session", async () => {
     await w.founder.rpc("admin_import_curriculum", {
       p: {
         slug: "ai-workplace-productivity",
@@ -622,32 +696,28 @@ describe("instructors, curriculum and assessments", () => {
         p_qualification: q(),
         p_action: action,
         p_scores: {
-          "Data protection": 3,
+          "Data rules": 3,
           Accuracy: 3,
-          "Clear explanation": 3,
-          Demonstration: 3,
-          Coaching: 3,
-          "Active practice": 3,
-          "Critical review": 3,
-          "Time and close": 3,
+          "Understanding the problem": 3,
+          "Working within the limits": 3,
+          "Solving it": 3,
+          "Teaching how": 3,
+          "Handing it over": 3,
           "Finding mistakes": true,
-          "Practical test": true,
           ...change,
         },
         p_note: note,
       });
-    await refuses(lesson({ Coaching: null }), /every part/);
-    await refuses(lesson({ Coaching: 9 }), /every part/);
-    await refuses(lesson({ "Finding mistakes": false }), /every written exercise/);
-    await refuses(lesson({ "Practical test": "yes" }), /every written exercise/);
-    await refuses(lesson({ "Data protection": 2, Accuracy: 4 }), /at least 3/);
-    await refuses(lesson({ Coaching: 1, Accuracy: 4, Demonstration: 4 }), /score of 1/);
-    await refuses(lesson({ Coaching: 2 }), /average of at least 3/);
-    await refuses(lesson({ Coaching: 2 }, "retry", ""), /what to work on/);
-    await lesson({ Coaching: 2 }, "retry", "Ask one question at a time.");
+    await refuses(lesson({ "Solving it": null }), /every part/);
+    await refuses(lesson({ "Solving it": 9 }), /every part/);
+    await refuses(lesson({ "Data rules": 2, Accuracy: 4 }), /at least 3/);
+    await refuses(lesson({ "Solving it": 1, Accuracy: 4, "Teaching how": 4 }), /score of 1/);
+    await refuses(lesson({ "Solving it": 2 }), /average of at least 3/);
+    await refuses(lesson({ "Solving it": 2 }, "retry", ""), /what to work on/);
+    await lesson({ "Solving it": 2 }, "retry", "Agree what solved means first.");
     assert.equal(
       sql(`select status||':'||rubric_score from instructor_qualifications where id='${q()}'`),
-      "pending_review:72",
+      "pending_review:71",
     );
     await refuses(lesson(), /last 7 days/);
     sql(
@@ -660,6 +730,10 @@ describe("instructors, curriculum and assessments", () => {
       `update module_versions set lesson_standard='{"scores":["Data rules","Their own work"],"exercises":["Finding mistakes"]}' where id=${version}`,
     );
     await refuses(lesson(), /every part/);
+    await refuses(
+      lesson({ "Their own work": 3, "Finding mistakes": false }),
+      /every written exercise/,
+    );
     await refuses(lesson({ "Data rules": 2, "Their own work": 4 }), /Data rules needs/);
     sql(`update module_versions set lesson_standard='${kept}' where id=${version}`);
     await lesson();
@@ -689,7 +763,7 @@ describe("instructors, curriculum and assessments", () => {
     assert.deepEqual(await seen(w.ann), [0, 0, 0]);
     await decide(true);
   });
-  test("learners see learner material with a session, test material only afterwards, and must take the check", async () => {
+  test("learners see learner material with a session, test material only afterwards, and are not made to take a test", async () => {
     const id = await w.book(w.bob.id ? w.ann : w.ann, hours(54));
     const titles = async () =>
       (
@@ -703,6 +777,7 @@ describe("instructors, curriculum and assessments", () => {
     await w.accept(id);
     assert.ok(!(await titles()).includes("Script"));
     past(id, 200);
+    await w.tess.rpc("save_solution_note", { p_booking: id, p_note: NOTE });
     await w.tess.rpc("report_session", { p_booking: id, p_outcome: "delivered", p_note: "" });
     assert.deepEqual(await titles(), ["Exercise", "Test file"]);
     const review = () =>
@@ -713,8 +788,9 @@ describe("instructors, curriculum and assessments", () => {
         p_after: 4,
         p_minutes_saved: 10,
         p_feedback: "",
+        p_solved: "yes",
+        p_can_repeat: "yes",
       });
-    await refuses(review(), /knowledge check/);
     const aid = sql(
         `select a.id from assessments a join bookings b on b.version_id=a.version_id where b.id='${id}' and a.kind='post'`,
       ),
@@ -779,9 +855,11 @@ describe("custom requests and mentorship", () => {
         p_custom_request: id,
         p_instructor: w.tess.id,
         p_start: hours(56),
-        p_software: "Excel",
+        p_software: "Claude",
         p_level: "beginner",
-        p_objective: "",
+        p_problem: PROBLEM,
+        p_extra_limit: "",
+        p_limits_confirmed: true,
         p_acknowledged: true,
         p_client_key: "zz",
       }),

@@ -18,14 +18,14 @@ function Sessions() {
               action={
                 me!.kind === "professional" ? (
                   <Button asChild>
-                    <Link to="/app/catalog">Browse modules</Link>
+                    <Link to="/app/catalog">Bring a problem</Link>
                   </Button>
                 ) : undefined
               }
             >
               {me!.kind === "eic"
                 ? "When a professional requests a session with you, it appears here."
-                : "Pick a module and an instructor to book your first one."}
+                : "Bring a problem and choose a student to book your first one."}
             </Empty>
           ) : (
             <>

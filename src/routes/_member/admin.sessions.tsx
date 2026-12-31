@@ -46,7 +46,7 @@ function Sessions() {
           ) : (
             <Table
               caption="Sessions"
-              head={["When", "Session", "Learner", "Instructor", "Credits", "Status", ""]}
+              head={["When", "Session", "Professional", "Student", "Credits", "Status", ""]}
             >
               {bs.map((b) => (
                 <tr key={b.id}>
