@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { db } from "@/integrations/supabase/client";
@@ -127,7 +128,7 @@ function Apply({ a }: { a: App | null }) {
         <Load q={mods}>
           {(ms) => <ShowcaseFields modules={ms.filter((m) => m.status === "published")} s={s} />}
         </Load>
-        <Field label="Why do you want to solve problems on Exchange?">
+        <Field label={`Why do you want to solve problems on ${BRAND}?`}>
           {(p) => (
             <Textarea
               {...p}

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { db } from "@/integrations/supabase/client";
@@ -259,7 +260,7 @@ export function BookingForm({ target: t }: { target: Target }) {
                           <span className="tnum mt-2 block text-sm text-muted-foreground">
                             {p.reviews > 0
                               ? `Rated ${p.rating} of 5 by ${plural(p.reviews, "professional")}`
-                              : "New on Exchange"}
+                              : `New on ${BRAND}`}
                           </span>
                         </span>
                       </label>

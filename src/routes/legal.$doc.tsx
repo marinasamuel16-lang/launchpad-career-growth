@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { LEGAL, TERMS_VERSION } from "@/lib/legal";
 import { Site } from "@/components/site";
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/legal/$doc")({
     return LEGAL[params.doc];
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.title ?? "Legal"} | LaunchPad Exchange` }],
+    meta: [{ title: `${loaderData?.title ?? "Legal"} | ${BRAND}` }],
   }),
   component: function Legal() {
     const d = Route.useLoaderData();

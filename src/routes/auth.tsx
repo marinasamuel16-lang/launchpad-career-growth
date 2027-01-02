@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/auth")({
     as: s.as === "eic" || s.as === "professional" ? s.as : undefined,
     next: safe(s.next),
   }),
-  head: () => ({ meta: [{ title: "Sign in | LaunchPad Exchange" }] }),
+  head: () => ({ meta: [{ title: `Sign in | ${BRAND}` }] }),
   component: Auth,
 });
 
@@ -62,7 +63,7 @@ function Auth() {
       return setError(
         "This is the demonstration. Only its fictional people can sign in, from the demonstration page.",
       );
-    if (signup && !kind) return setError("Choose how you will use Exchange.");
+    if (signup && !kind) return setError(`Choose how you will use ${BRAND}.`);
     if (signup && !agreed) return setError("Please accept the terms to create an account.");
     setBusy(true);
     try {
@@ -128,7 +129,7 @@ function Auth() {
         <form onSubmit={submit} className="mt-8 space-y-5">
           {signup && (
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">How will you use Exchange?</legend>
+              <legend className="mb-2 text-sm font-medium">How will you use {BRAND}?</legend>
               <div className="grid gap-2">
                 {(
                   [

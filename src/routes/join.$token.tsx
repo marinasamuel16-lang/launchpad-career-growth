@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { rpc, useAction, useRpc } from "@/lib/api";
 import { useSession } from "@/hooks/use-session";
@@ -8,10 +9,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/join/$token")({
   ssr: false,
   head: () => ({
-    meta: [
-      { title: "Join your company | LaunchPad Exchange" },
-      { name: "referrer", content: "no-referrer" },
-    ],
+    meta: [{ title: `Join your company | ${BRAND}` }, { name: "referrer", content: "no-referrer" }],
   }),
   component: Join,
 });
@@ -43,7 +41,9 @@ function Join() {
               </>
             ) : (
               <>
-                <h1 className="text-3xl font-semibold">Join {i.company} on LaunchPad Exchange</h1>
+                <h1 className="text-3xl font-semibold">
+                  Join {i.company} on {BRAND}
+                </h1>
                 <p className="mt-3 text-muted-foreground">
                   Use the email address your invitation was sent to.
                 </p>

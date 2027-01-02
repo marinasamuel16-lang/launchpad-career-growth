@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -9,7 +10,7 @@ import { Busy, Field } from "@/components/kit";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "New password | LaunchPad Exchange" }] }),
+  head: () => ({ meta: [{ title: `New password | ${BRAND}` }] }),
   component: Reset,
 });
 function Reset() {

@@ -1,4 +1,4 @@
-# Publishing LaunchPad Exchange
+# Publishing LaunchPad Marketplace
 
 Nothing here deletes the Career Hub. It keeps its tables, its Cloudflare Worker and its workers.dev address.
 

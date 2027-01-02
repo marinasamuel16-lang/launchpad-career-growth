@@ -2428,7 +2428,7 @@ begin
 
   -- ---------- people ----------
   for r in select * from (values
-    ('founder', 'professional', 'Jordan Ellis', 'LaunchPad founder', 'Runs the Exchange pilot.'),
+    ('founder', 'professional', 'Jordan Ellis', 'LaunchPad founder', 'Runs the company pilots.'),
     ('priya', 'professional', 'Priya Raman', 'Learning and development lead, Northwind Devices', 'Helps the R&D and operations teams get their digital problems solved.'),
     ('daniel', 'professional', 'Daniel Osei', 'Vice President, Medical Device R&D', 'Twenty-two years building device teams, from bench engineer to vice president.'),
     ('elena', 'professional', 'Elena Vasquez', 'Director of Quality, Northwind Devices', 'Leads quality systems for two product lines and enjoys coaching first-time managers.'),

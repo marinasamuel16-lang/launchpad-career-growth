@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -65,7 +66,7 @@ const Points = ({ items }: { items: [string, string][] }) => (
   </dl>
 );
 
-function ExchangeFigure() {
+function HeroFigure() {
   const Card = ({ who, role }: { who: string; role: string }) => (
     <div className="rounded-lg bg-white p-4 text-foreground">
       <p className="font-semibold">{who}</p>
@@ -119,9 +120,8 @@ function Landing() {
               Expertise has no seniority.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80">
-              LaunchPad Exchange connects experienced professionals with digitally skilled
-              early-career talent through personalized workplace learning and meaningful career
-              connections.
+              {BRAND} connects experienced professionals with digitally skilled early-career talent
+              through personalized workplace learning and meaningful career connections.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="bg-white text-ink hover:bg-white/90">
@@ -139,7 +139,7 @@ function Landing() {
               </Button>
             </div>
           </div>
-          <ExchangeFigure />
+          <HeroFigure />
         </div>
       </section>
 
@@ -216,11 +216,11 @@ function Landing() {
 
       <Section
         title="Fictional data only, by design"
-        intro="The student solves the problem on made-up data with the same shape, and your employee applies it to the real work. Exchange is built so that confidential information has no place to go."
+        intro={`The student solves the problem on made-up data with the same shape, and your employee applies it to the real work. ${BRAND} is built so that confidential information has no place to go.`}
       >
         <Points
           items={[
-            ["No uploads", "There is no way to send a company file through Exchange."],
+            ["No uploads", `There is no way to send a company file through ${BRAND}.`],
             [
               "No access or screen sharing",
               "Employees never share their screen or give anyone access to company systems. Only the student shows a screen.",
@@ -337,7 +337,7 @@ function Landing() {
             ],
             [
               "Where do sessions take place?",
-              "On a video meeting link that suits your company's policy. Exchange does not host or record video.",
+              `On a video meeting link that suits your company's policy. ${BRAND} does not host or record video.`,
             ],
           ].map(([q, a]) => (
             <details key={q} className="group py-5">

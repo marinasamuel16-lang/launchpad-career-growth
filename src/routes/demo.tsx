@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +11,7 @@ import { Load } from "@/components/kit";
 
 export const Route = createFileRoute("/demo")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Demonstration | LaunchPad Exchange" }] }),
+  head: () => ({ meta: [{ title: `Demonstration | ${BRAND}` }] }),
   component: Demo,
 });
 function Demo() {
@@ -42,7 +43,7 @@ function Demo() {
               </>
             ) : (
               <>
-                <h1 className="text-3xl font-semibold">Walk through Exchange</h1>
+                <h1 className="text-3xl font-semibold">Walk through {BRAND}</h1>
                 <p className="mt-3 max-w-xl text-muted-foreground">
                   Pick a role to see what that person sees. Every name, company and number is
                   fictional. No money moves and no email is sent.

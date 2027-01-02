@@ -1,11 +1,11 @@
+import { BRAND } from "@/lib/brand";
 export const TERMS_VERSION = "2026-12-draft";
 type Doc = { title: string; intro: string; sections: [string, string][] };
 /** Working drafts. A lawyer must replace or approve every one of these before a commercial launch. */
 export const LEGAL: Record<string, Doc> = {
   terms: {
     title: "Terms of service",
-    intro:
-      "How LaunchPad Exchange works between LaunchPad, companies, professionals and student instructors.",
+    intro: `How ${BRAND} works between LaunchPad, companies, professionals and student instructors.`,
     sections: [
       [
         "Accounts",
@@ -20,7 +20,7 @@ export const LEGAL: Record<string, Doc> = {
         "The cancellation and no-show policy in force is shown before each booking is confirmed.",
       ],
       [
-        "What Exchange is not",
+        `What ${BRAND} is not`,
         "Instructors solve a problem on made-up data and teach how they did it. The professional applies it to the real work. Instructors do not carry out company work, and career conversations are not professional advice.",
       ],
       ["Liability, disputes and governing law", "[To be written by counsel.]"],
@@ -28,7 +28,7 @@ export const LEGAL: Record<string, Doc> = {
   },
   privacy: {
     title: "Privacy policy",
-    intro: "What Exchange collects, why, and who can see it.",
+    intro: `What ${BRAND} collects, why, and who can see it.`,
     sections: [
       [
         "What we collect",

@@ -1,4 +1,6 @@
-# LaunchPad Exchange
+# LaunchPad Marketplace
+
+The name people see lives in `src/lib/brand.ts` and `public/manifest.json`. Code, database, branch and preview address still say "exchange", the working name.
 
 Expertise has no seniority. Companies buy learning credits, employees book live digital skills sessions with qualified students and early-career instructors, and professionals can choose to offer career conversations.
 

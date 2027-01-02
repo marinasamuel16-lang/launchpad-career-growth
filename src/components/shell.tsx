@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export const Logo = ({ light }: { light?: boolean }) => (
         light ? "text-white" : "text-foreground",
       )}
     >
-      LaunchPad Exchange
+      {BRAND}
     </span>
   </span>
 );

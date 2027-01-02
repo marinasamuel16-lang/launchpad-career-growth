@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   HeadContent,
@@ -52,9 +53,8 @@ function Failed({ error, reset }: { error: Error; reset: () => void }) {
     </Notice>
   );
 }
-const TITLE = "LaunchPad Exchange: expertise has no seniority";
-const ABOUT =
-  "LaunchPad Exchange connects experienced professionals with digitally skilled early-career talent through personalized workplace learning and meaningful career connections.";
+const TITLE = `${BRAND}: expertise has no seniority`;
+const ABOUT = `${BRAND} connects experienced professionals with digitally skilled early-career talent through personalized workplace learning and meaningful career connections.`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
